@@ -533,7 +533,7 @@ figure.card img{transition:transform .8s cubic-bezier(.22,1,.36,1)}
 .d-hero-meta{color:#fbf7ec;font-weight:500;text-shadow:0 1px 10px rgba(0,0,0,.9)}
 .d-hero-stats span{color:#fffaf0;border-color:rgba(255,250,240,.52);background:rgba(8,9,8,.58)}
 .d-hero-stats b{color:#f2dcab}
-.d-hero2 .cap{color:rgba(255,250,240,.9);text-shadow:0 1px 8px rgba(0,0,0,.9)}
+.d-hero2 .cap{bottom:64px;color:rgba(255,250,240,.9);text-shadow:0 1px 8px rgba(0,0,0,.9)}
 section.blk .txt{color:#f8f3e8}
 section.blk .lab{color:#ecd7a8}
 section.blk .lab .en{color:rgba(222,201,160,.78)}
@@ -546,6 +546,41 @@ section.blk .lab .n{color:rgba(222,201,160,.58)}
 .d-sources .k .en{color:rgba(222,201,160,.72)}
 .d-feature figcaption{color:#fffaf0;background:linear-gradient(transparent,rgba(0,0,0,.78))}
 @media (max-width:720px){.d-hero2{height:74svh;min-height:500px}.d-hero-meta{color:#fffaf0}}
+
+/* 2026-12-21 详情过渡与可读性重做：学大站——过渡只 morph 封面、时长收短、图先解码再进场；文字靠实底 scrim+字号字重，不靠阴影硬撑 */
+::view-transition-group(book-cover),::view-transition-group(book-title){animation-duration:540ms;animation-timing-function:cubic-bezier(.32,.72,0,1)}
+html.vt-open::view-transition-image-pair(book-cover),html.vt-close::view-transition-image-pair(book-cover){animation:none}
+::view-transition-old(book-cover){animation:vt-cover-out 540ms cubic-bezier(.32,.72,0,1) both}
+::view-transition-new(book-cover){animation:vt-cover-in 540ms cubic-bezier(.32,.72,0,1) both}
+@keyframes vt-cover-out{0%,55%{opacity:1}100%{opacity:0}}
+@keyframes vt-cover-in{0%,45%{opacity:0}100%{opacity:1}}
+html.vt-open::view-transition-old(root),html.vt-close::view-transition-old(root),html.vt-next::view-transition-old(root){animation-duration:540ms}
+html.vt-open::view-transition-new(root),html.vt-close::view-transition-new(root),html.vt-next::view-transition-new(root){animation-duration:540ms}
+.d-hero2{background:#232625}
+.d-hero2>img{transition:opacity .45s ease}
+.d-hero2>img.hero-hi{opacity:0}
+.d-hero2>img.hero-hi.ready{opacity:1}
+.d-hero2::before{z-index:2;background:linear-gradient(180deg,rgba(8,9,9,.42),rgba(8,9,9,0) 30%),linear-gradient(0deg,rgba(8,9,9,.97) 0,rgba(8,9,9,.88) 22%,rgba(8,9,9,.55) 42%,rgba(8,9,9,0) 68%),linear-gradient(90deg,rgba(8,9,9,.72),rgba(8,9,9,.28) 55%,rgba(8,9,9,0) 82%)}
+.d-hero-in{z-index:3}
+.d-hero2 .cap{z-index:3;bottom:118px;font-size:12.5px;color:#fffaf0;background:rgba(8,9,9,.62);padding:8px 12px;border-radius:10px}
+.d-eyebrow{font-size:13px;font-weight:600;letter-spacing:.22em;color:#f2dcab}
+.d-hero2 h2{font-size:clamp(2.3rem,5vw,4.2rem);line-height:1.22;color:#ffffff}
+.d-hero-meta{font-size:16px;font-weight:500;letter-spacing:.06em;line-height:1.75;color:#ffffff}
+.d-hero-stats span{font-size:13.5px;color:#ffffff;background:rgba(8,9,9,.72);backdrop-filter:none;-webkit-backdrop-filter:none;border-color:rgba(255,255,255,.55)}
+.detail{background:linear-gradient(180deg,#1d1f1e 0,#171918 900px,#141615 1600px)}
+.d-info{background:rgba(34,37,35,.96)}
+.d-info .k{font-size:12px;font-weight:600;letter-spacing:.2em;color:#f2dcab}
+.d-info .v{font-size:16.5px;line-height:1.7;color:#fffaf0}
+section.blk .lab{font-size:14px;font-weight:600;letter-spacing:.16em;color:#f2dcab;line-height:1.8}
+section.blk .lab .n{color:rgba(242,220,171,.75)}
+section.blk .lab .en{font-size:11px;color:#c9cfc9;letter-spacing:.18em}
+section.blk .txt{font-size:17.5px;line-height:1.95;letter-spacing:.02em;color:#fff8ec;max-width:740px}
+section.blk.lead .txt{font-size:1.45rem;line-height:1.9;color:#ffffff}
+section.blk.verdict .txt{font-size:1.25rem;line-height:1.95;color:#ffffff}
+.d-pal .nm{font-size:16px;color:#fffaf0}.d-pal .ro{font-size:13.5px;color:#d8dcd6}.d-pal .hx{font-size:12px;color:#c9cfc9}
+.d-chips span.chipx{font-size:14px;color:#fffaf0}
+.card figcaption,.d-feature figcaption{font-size:14px;line-height:1.75;color:#ffffff}
+@media(max-width:720px){.d-hero2 h2{font-size:2rem}.d-hero-meta{font-size:14.5px}section.blk .txt{font-size:16.5px;line-height:1.9}section.blk.lead .txt{font-size:1.25rem}}
 </style>
 </head>
 <body>
@@ -673,7 +708,12 @@ function preloadImages(urls){urls.forEach(function(url){if(!url)return;
   if(img.decode)img.decode().then(function(){decodedDone[url]=1}).catch(function(){delete decodedUrls[url]});else decodedDone[url]=1;
   while(decodedOrder.length>PRELOAD_RESIDENT_CAP){var old=decodedOrder.shift();delete decodedImgs[old];delete decodedUrls[old];delete decodedDone[old]}})}
 function preloadImagesIdle(urls,startDelayMs,batch,gapMs){startDelayMs=startDelayMs==null?900:startDelayMs;batch=batch||1;gapMs=gapMs||450;var queue=urls.filter(function(u){return u&&!decodedUrls[u]&&!queuedUrls[u]});if(!queue.length)return;queue.forEach(function(u){queuedUrls[u]=1});var i=0;function step(){/* 滑动/拖拽/详情途中不解码图库图，免得和封面抢帧 */if(state.dragging||state.spring||state.open||document.hidden){setTimeout(step,600);return}preloadImages(queue.slice(i,i+batch));i+=batch;if(i<queue.length)setTimeout(step,gapMs)}setTimeout(function(){if(window.requestIdleCallback)requestIdleCallback(step,{timeout:2000});else step()},startDelayMs)}
-function preloadCase(c){var rec=bookEls[c.slug];if(rec)decodeCover(rec);if(isTouchMobile)return;loadImgs().then(function(){preloadImages([imgSrc(c.gallery[0])]);preloadImagesIdle(c.gallery.slice(1,5).map(imgSrc),600)})}
+var heroWarm={};
+function warmHero(c){if(!c||heroWarm[c.slug])return heroWarm[c.slug]||Promise.resolve();
+  var hero=(c.gallery&&c.gallery[0])||null,urls=[coverThumb(c.cover),hero?detailImg(hero):''].filter(Boolean);
+  heroWarm[c.slug]=Promise.all(urls.map(function(u){return new Promise(function(res){var im=new Image();im.decoding='async';try{im.fetchPriority='high'}catch(_){}im.onload=function(){if(im.decode)im.decode().then(res,res);else res()};im.onerror=res;im.src=u})}));
+  return heroWarm[c.slug]}
+function preloadCase(c){warmHero(c);var rec=bookEls[c.slug];if(rec)decodeCover(rec);if(isTouchMobile)return;loadImgs().then(function(){preloadImages([imgSrc(c.gallery[0])]);preloadImagesIdle(c.gallery.slice(1,5).map(imgSrc),600)})}
 function frontWindowCases(offsets){var list=state.list,n=list.length,out=[];if(!n)return out;var f=state.frontIdx>=0?state.frontIdx:0;
   offsets.forEach(function(off){var c=list[((f+off)%n+n)%n];if(c&&out.indexOf(c)<0)out.push(c)});return out}
 function preloadAllBooks(){/* 进门：只正面 ±2，其余封面连 src 都不挂 */
@@ -749,7 +789,7 @@ function upgradeCover(rec){if(!rec||rec._hi)return;
 function upgradeNearCovers(frontIdx){var list=state.list,n=list.length;if(!n)return;
   var reach=isTouchMobile?3:4,offs=[0];
   for(var k=1;k<=reach;k++){offs.push(slideDir*k);offs.push(-slideDir*k)}
-  offs.forEach(function(off){var it=list[((frontIdx+off)%n+n)%n];if(it)upgradeCover(bookEls[it.slug])})}
+  offs.forEach(function(off){var it=list[((frontIdx+off)%n+n)%n];if(it)upgradeCover(bookEls[it.slug])});var fc=list[((frontIdx%n)+n)%n];if(fc&&!state.open&&!state.dragging)warmHero(fc)}
 function coverDistFromFront(rec){var list=state.list,n=list.length,i=list.indexOf(rec.c);if(i<0||!n)return 999;
   var f=state.frontIdx>=0?state.frontIdx:0,d=Math.abs(i-f);if(n>7)d=Math.min(d,n-d);return d}
 function enforceCoverCap(){while(decodedCoverOrder.length>COVER_DECODE_CAP){
@@ -1205,7 +1245,7 @@ function renderDetail(c){
   $('#detail').innerHTML=
    '<div class="d-progress" id="dProgress"></div>'+
    '<div class="d-backbar"><button class="backbtn glass" id="back" type="button">← 资料库</button></div>'+
-   '<div class="d-hero2" data-detail-cover><img src="'+detailImg(hero)+'" data-fallback="'+esc(imgSrc(hero))+'" onerror="if(this.dataset.fallback&&this.src!==this.dataset.fallback){this.src=this.dataset.fallback}" alt="'+esc(hero.caption)+'" decoding="async" fetchpriority="high">'+
+   '<div class="d-hero2" data-detail-cover><img class="hero-base" src="'+esc(coverThumb(c.cover)||imgSrc(hero))+'" alt="" decoding="sync" fetchpriority="high"><img class="hero-hi" src="'+detailImg(hero)+'" data-fallback="'+esc(imgSrc(hero))+'" onload="this.classList.add(\'ready\')" onerror="if(this.dataset.fallback&&this.src!==this.dataset.fallback){this.src=this.dataset.fallback}else{this.remove()}" alt="'+esc(hero.caption)+'" decoding="async" fetchpriority="high">'+
    '<div class="d-hero-in"><div class="d-wrap"><p class="d-eyebrow">'+esc(c.type)+' · '+esc(c.style)+'</p><h2 data-detail-title>'+esc(c.title)+'</h2>'+
    '<p class="d-hero-meta">'+[c.architect,c.location,c.year?c.year+' 年':'',c.area].filter(Boolean).map(esc).join(' · ')+'</p>'+
    '<div class="d-hero-stats"><span>图集 <b>'+c.gallery.length+'</b> 张</span>'+(plans.length?'<span>户型图 <b>'+plans.length+'</b> 张</span>':'')+(drawings.length?'<span>图纸 <b>'+drawings.length+'</b> 张</span>':'')+'<span>精读 <b>07</b> 章</span></div>'+
@@ -1276,8 +1316,15 @@ function runTransition(dir,update,onFinished){
   var vt=document.startViewTransition(update);
   vt.finished.then(cleanup,cleanup);
 }
+var openToken=0;
 function openCase(c,coverEl){
-  preloadCase(c);if(!imgsLoaded)loadImgs().then(function(){if(state.open===c&&window.scrollY<80)renderDetail(c)});leaveAllHover();
+  var myToken=++openToken;
+  preloadCase(c);
+  if(!state.open&&coverEl&&!reduced&&document.startViewTransition){
+    var started=false,go=function(){if(started||myToken!==openToken)return;started=true;openCaseNow(c,coverEl)};
+    Promise.race([warmHero(c),new Promise(function(r){setTimeout(r,260)})]).then(go);setTimeout(go,320);return}
+  openCaseNow(c,coverEl)}
+function openCaseNow(c,coverEl){if(!imgsLoaded)loadImgs().then(function(){if(state.open===c&&window.scrollY<80)renderDetail(c)});leaveAllHover();
   var fromDetail=!!state.open;
   if(!fromDetail)savedScroll=window.scrollY;
   if(fromDetail&&coverEl){
