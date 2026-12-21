@@ -581,6 +581,26 @@ section.blk.verdict .txt{font-size:1.25rem;line-height:1.95;color:#ffffff}
 .d-chips span.chipx{font-size:14px;color:#fffaf0}
 .card figcaption,.d-feature figcaption{font-size:14px;line-height:1.75;color:#ffffff}
 @media(max-width:720px){.d-hero2 h2{font-size:2rem}.d-hero-meta{font-size:14.5px}section.blk .txt{font-size:16.5px;line-height:1.9}section.blk.lead .txt{font-size:1.25rem}}
+
+/* 2026-12-21 开合书丝滑优化：根快照只走 opacity/transform 合成（去掉 filter 逐帧重绘），
+   时长收至 iOS 节奏，封面交叉淡化提前，归位沉降减幅避免二次卡顿感 */
+::view-transition-group(book-cover),::view-transition-group(book-title){animation-duration:460ms;animation-timing-function:cubic-bezier(.32,.72,0,1)}
+html.vt-close::view-transition-group(book-cover),html.vt-close::view-transition-group(book-title){animation-duration:430ms}
+::view-transition-old(book-cover){animation:vt-cover-out 460ms cubic-bezier(.32,.72,0,1) both}
+::view-transition-new(book-cover){animation:vt-cover-in 460ms cubic-bezier(.32,.72,0,1) both}
+html.vt-close::view-transition-old(book-cover){animation-duration:430ms}
+html.vt-close::view-transition-new(book-cover){animation-duration:430ms}
+@keyframes vt-cover-out{0%,30%{opacity:1}72%,100%{opacity:0}}
+@keyframes vt-cover-in{0%,24%{opacity:0}72%,100%{opacity:1}}
+html.vt-open::view-transition-old(root),html.vt-close::view-transition-old(root),html.vt-next::view-transition-old(root),
+html.vt-open::view-transition-new(root),html.vt-close::view-transition-new(root),html.vt-next::view-transition-new(root){animation-duration:460ms;animation-timing-function:cubic-bezier(.32,.72,0,1)}
+html.vt-close::view-transition-old(root),html.vt-close::view-transition-new(root){animation-duration:430ms}
+@keyframes vt-open-out{0%{opacity:1;transform:scale(1)}38%{opacity:1}100%{opacity:0;transform:scale(.985)}}
+@keyframes vt-open-in{0%{opacity:0;transform:translateY(22px) scale(.992)}34%,100%{opacity:1}100%{transform:translateY(0) scale(1)}}
+@keyframes vt-close-out{0%{opacity:1;transform:translateY(0) scale(1)}38%{opacity:1}100%{opacity:0;transform:translateY(16px) scale(.992)}}
+@keyframes vt-close-in{0%{opacity:0;transform:scale(.988)}34%,100%{opacity:1}100%{transform:scale(1)}}
+@keyframes vt-next-out{0%{opacity:1;transform:translateY(0) scale(1)}40%{opacity:1}100%{opacity:0;transform:translateY(-14px) scale(.994)}}
+@keyframes vt-next-in{0%{opacity:0;transform:translateY(26px) scale(.994)}34%,100%{opacity:1}100%{transform:translateY(0) scale(1)}}
 </style>
 </head>
 <body>
@@ -1322,7 +1342,7 @@ function openCase(c,coverEl){
   preloadCase(c);
   if(!state.open&&coverEl&&!reduced&&document.startViewTransition){
     var started=false,go=function(){if(started||myToken!==openToken)return;started=true;openCaseNow(c,coverEl)};
-    Promise.race([warmHero(c),new Promise(function(r){setTimeout(r,260)})]).then(go);setTimeout(go,320);return}
+    Promise.race([warmHero(c),new Promise(function(r){setTimeout(r,90)})]).then(go);setTimeout(go,140);return}
   openCaseNow(c,coverEl)}
 function openCaseNow(c,coverEl){if(!imgsLoaded)loadImgs().then(function(){if(state.open===c&&window.scrollY<80)renderDetail(c)});leaveAllHover();
   var fromDetail=!!state.open;
@@ -1355,7 +1375,7 @@ function closeCase(){
     var rec=bookEls[c.slug];
     nameCover(rec?rec.cover:null);hideBookForFlight(rec?rec.cover:null);
   },function(){
-    var rec=bookEls[c.slug];if(rec)landBook(rec,0.032,true);
+    var rec=bookEls[c.slug];if(rec)landBook(rec,0.013,true);
     layout();kickLoop();
   });
 }
