@@ -824,10 +824,16 @@ stage.addEventListener('wheel',function(e){
   clearTimeout(wheelTimer);wheelTimer=setTimeout(function(){wheelAcc=0},260);
 },{passive:false});
 /* 筛选胶囊：触摸端原生 select（iOS 系统液态玻璃 morph），桌面自绘弹出面板 */
-function facetOptions(key){var counts={};CASES.forEach(function(c){(c[key]||[]).forEach(function(v){counts[v]=(counts[v]||0)+1})});
-  return Object.keys(counts).sort().map(function(v){return{value:v,count:counts[v]}})}
-function makeFilter(wrapId,label,key,stateKey){
-  var wrap=$(wrapId),options=facetOptions(key);
+/* 筛选分区学 ArchDaily/Behance：只给大类，不给每案自创细标签；细词仍可搜索。
+   只取每案前三项主材/主色归类，避免木材、木色这类大类命中几乎全部案例。 */
+var MAT_GROUPS=[['木材',/木|竹|藤|胶合板|MDF|爱格板|棕榈|松|橡|杉|梁|地板/],['混凝土·水泥',/混凝土|水泥|砂浆|微水泥|灰泥|硅藻|夯土|Tadelakt|填缝|浇筑/],['砖·陶土',/砖|陶|瓷|瓦|马赛克/],['石材',/石|大理石|花岗|洞石|石灰岩|砂岩|玄武|熔岩|水磨石|碎石/],['金属',/钢|铝|金属|铜|铁|镀锌|镀金|铰链|太阳能/],['玻璃',/玻璃|镜面|亚克力|聚碳酸酯|透光/],['涂料·抹灰',/涂料|抹灰|粉刷|漆|石膏|墙面|体量|饰面|涂层|橡胶膜|聚氨酯|环氧|亚麻油|Formica|中密度|地面/],['织物·软装',/织物|布艺|帘|皮革|麂皮|亚麻|毛毡|地毯|尼龙|家具|隔断|百叶|门|格栅/],['绿植·自然',/绿|植被|草|苔|水池|水面|庭院|覆土/]];
+var COL_GROUPS=[['白色系',/白|乳白|骨白|奶油/,'#f4f0e4'],['木色·棕色',/木|棕|胡桃|橡|松|桦|竹|桃花心|落叶松|香木|弗雷霍|深色地板/,'#a97c50'],['灰色系',/灰|混凝土|水泥|石材|洞石|砂岩|花岗|玄武岩灰/,'#9aa0a3'],['黑色系',/黑|炭|玄武岩黑/,'#2b2b2b'],['红·陶土',/红|陶|砖|锈|桃|粉|樱桃/,'#b5523c'],['绿色系',/绿|橄榄|苔|鼠尾草/,'#6e8a4e'],['蓝色系',/蓝|藏青|玻璃青|湖水|天空|孔雀/,'#5b84a8'],['米色·大地',/米|沙|土黄|夯土|赭|石灰|暖|金|铜|黄/,'#d8c49a'],['金属银',/银|铝|不锈钢|钢/,'#c9ced1'],['彩色点缀',/彩色|粉彩|碎色|几何/,'#d96a44']];
+function caseGroups(c,key,groups){var out=[];(c[key]||[]).slice(0,3).forEach(function(v){groups.forEach(function(g){if(g[1].test(v)&&out.indexOf(g[0])<0)out.push(g[0])})});return out}
+CASES.forEach(function(c){c._matGroups=caseGroups(c,'materials',MAT_GROUPS);c._colGroups=caseGroups(c,'colors',COL_GROUPS)});
+function facetOptions(groupKey,groups){var counts={};CASES.forEach(function(c){(c[groupKey]||[]).forEach(function(v){counts[v]=(counts[v]||0)+1})});
+  return groups.map(function(g){return{value:g[0],count:counts[g[0]]||0,swatch:g[2]||''}}).filter(function(o){return o.count>0}).sort(function(a,b){return b.count-a.count})}
+function makeFilter(wrapId,label,groupKey,groups,stateKey){
+  var wrap=$(wrapId),options=facetOptions(groupKey,groups);
   if(!finePointer){
     wrap.innerHTML='<select class="glass-pill chip-select" aria-label="按'+label+'筛选"><option value="">'+label+'</option>'+
       options.map(function(o){return '<option value="'+esc(o.value)+'">'+esc(o.value)+'（'+o.count+'）</option>'}).join('')+
@@ -847,15 +853,15 @@ function makeFilter(wrapId,label,key,stateKey){
     document.removeEventListener('pointerdown',onDown,true);document.removeEventListener('keydown',onKey,true)}
   function onDown(e){if(!wrap.contains(e.target))closePanel()}
   function onKey(e){if(e.key==='Escape'){closePanel();btn.focus()}}
-  function optionRow(v,text,count){var selected=state[stateKey]===v;
+  function optionRow(v,text,count,swatch){var selected=state[stateKey]===v;
     return '<button type="button" class="capsule-option'+(selected?' selected':'')+'" role="option" aria-selected="'+selected+'" data-v="'+esc(v)+'" aria-label="'+esc(text)+(count>=0?'，'+count+' 篇':'')+'">'+
-      '<span class="dot"></span><span class="tx">'+esc(text)+'</span>'+(count>=0?'<span class="ct mono">'+count+'</span>':'')+(selected?'<span class="ck">✓</span>':'')+'</button>'}
+      '<span class="dot"'+(swatch?' style="background:'+swatch+';width:12px;height:12px;border:1px solid rgba(255,255,255,.35)"':'')+'></span><span class="tx">'+esc(text)+'</span>'+(count>=0?'<span class="ct mono">'+count+'</span>':'')+(selected?'<span class="ck">✓</span>':'')+'</button>'}
   function openPanel(){document.dispatchEvent(new CustomEvent('filter-menu-open',{detail:label}));
     clearTimeout(closeTimer);wrap.querySelectorAll('.capsule-panel').forEach(function(p){p.remove()});
     panel=document.createElement('div');panel.className='capsule-panel';panel.setAttribute('role','listbox');panel.setAttribute('aria-label','按'+label+'筛选');
     panel.innerHTML='<p class="capsule-head"><span>'+label+'</span><span class="mono">'+options.length+' 项</span></p>'+
       '<div class="capsule-scroll">'+optionRow('','全部'+label,-1)+'<div class="capsule-div"></div>'+
-      options.map(function(o){return optionRow(o.value,o.value,o.count)}).join('')+'</div>';
+      options.map(function(o){return optionRow(o.value,o.value,o.count,o.swatch)}).join('')+'</div>';
     wrap.appendChild(panel);
     btn.classList.add('capsule-open');btn.querySelector('.capsule-chevron').classList.add('open');btn.setAttribute('aria-expanded','true');
     panel.querySelectorAll('.capsule-option').forEach(function(row){row.addEventListener('click',function(){
@@ -872,8 +878,8 @@ function makeFilter(wrapId,label,key,stateKey){
   sync();
   return{sync:sync};
 }
-var matFilter=makeFilter('#matWrap','材质','materials','mat');
-var colFilter=makeFilter('#colWrap','颜色','colors','col');
+var matFilter=makeFilter('#matWrap','材质','_matGroups',MAT_GROUPS,'mat');
+var colFilter=makeFilter('#colWrap','颜色','_colGroups',COL_GROUPS,'col');
 function renderChips(){
   var chips=[];
   if(state.type)chips.push({label:state.type,clear:function(){state.type='';syncTypeChips()}});
@@ -893,8 +899,8 @@ function applyFilter(){
   var q=state.q.trim().toLowerCase();
   state.list=CASES.filter(function(c){
     if(state.type&&c.type!==state.type)return false;
-    if(state.mat&&c.materials.indexOf(state.mat)<0)return false;
-    if(state.col&&c.colors.indexOf(state.col)<0)return false;
+    if(state.mat&&c._matGroups.indexOf(state.mat)<0)return false;
+    if(state.col&&c._colGroups.indexOf(state.col)<0)return false;
     if(q){var hay=(c.title+' '+c.architect+' '+c.location+' '+c.style+' '+c.materials.join(' ')+' '+c.colors.join(' ')+' '+c.positioning).toLowerCase();if(hay.indexOf(q)<0)return false}
     return true});
   var n=state.list.length,inList={};
