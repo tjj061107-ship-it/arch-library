@@ -3,7 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="icon" href="data:,">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230a0b0a'/%3E%3Cpath d='M18 12h26a6 6 0 0 1 6 6v34H24a6 6 0 0 1-6-6z' fill='%23f4f0e4'/%3E%3Cpath d='M18 12v34a6 6 0 0 0 6 6' fill='none' stroke='%23d96a44' stroke-width='5'/%3E%3C/svg%3E">
+<meta property="og:type" content="website">
+<meta property="og:title" content="建筑设计资料库">
+<meta property="og:description" content="建筑与室内改造案例精读：空间、材质颜色、细节节点，附参考图与户型图。">
 <meta name="theme-color" content="#060707">
 <link rel="preload" as="script" href="covers.js">
 <title>建筑设计资料库</title>
@@ -345,6 +348,28 @@ section.blk .txt{max-width:780px}
  .topbar .brand{font-size:12px;letter-spacing:.24em}
  .countpill{top:4.1rem}
 }
+
+/* ===== 细节打磨 2：焦点可见 / 音效开关 / 长标题 / 大图 ===== */
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,figure.card:focus-visible{outline:2px solid rgba(222,201,160,.9);outline-offset:3px}
+.book-btn:focus-visible{outline:none}
+.book-btn:focus-visible .face-cover{box-shadow:0 0 0 2px rgba(222,201,160,.95),0 18px 44px rgba(0,0,0,.6)}
+figure.card:focus-visible{transform:translateY(-4px)}
+.soundbtn{position:absolute;right:20px;top:4.4rem;z-index:30;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:rgba(255,255,255,.85)}
+.soundbtn svg{width:18px;height:18px}
+.soundbtn .waves{transition:opacity 200ms ease}
+.soundbtn.off{color:rgba(255,255,255,.42)}
+.soundbtn.off .waves{opacity:0}
+.soundbtn .slash{opacity:0;transition:opacity 200ms ease}
+.soundbtn.off .slash{opacity:1}
+@media(min-width:1024px){.soundbtn{right:56px;top:76px}}
+.caption h2{height:3.6rem}.caption h2.long{font-size:clamp(1.15rem,1.9vw,1.6rem)}
+@media(max-width:1023px){.caption h2{height:3.45rem}}
+.search .clear:hover{color:#fff;background:rgba(255,255,255,.08)}
+.lb .nav{width:44px;height:44px;font-size:18px}
+@media(max-width:767px){.lb .prev{left:8px}.lb .next{right:8px}.lb .cap{padding-left:56px;padding-right:56px}}
+.rel:focus-visible,figure.card:focus-visible{outline-offset:2px}
+.d-actions a:hover{border-color:rgba(255,255,255,.42)}
+.sources a:hover{color:#fff}
 </style>
 </head>
 <body>
@@ -354,6 +379,7 @@ section.blk .txt{max-width:780px}
     <p class="vol mono">31 volumes · 每日 00:00</p>
   </div>
   <p class="countpill glass-soft mono" id="countpill">建筑 16 · 室内改造 15</p>
+  <button class="soundbtn glass" id="soundBtn" type="button" aria-pressed="true" aria-label="书页音效开关" title="书页音效"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path class="waves" d="M15.5 9.5a4 4 0 0 1 0 5M18 7a7.5 7.5 0 0 1 0 10"/><path class="slash" d="m4 4 16 16"/></svg></button>
   <p class="side-motto" aria-hidden="true">克制的材料 · 放肆的光</p>
   <div class="stage" id="stage" role="group" aria-label="案例封面横排：拖动或滚轮滑动，中间一本点击打开"></div>
   <div class="titleblock">
@@ -397,7 +423,7 @@ section.blk .txt{max-width:780px}
   </div>
 </header>
 <main class="detail" id="detail"></main>
-<div class="lb" id="lb" role="dialog" aria-label="大图查看">
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="大图查看">
   <div class="bar"><span id="lbCount"></span><button class="roundbtn glass" id="lbClose" type="button" aria-label="关闭">✕</button></div>
   <div class="view"><img id="lbImg" alt=""></div>
   <button class="roundbtn glass nav prev" id="lbPrev" type="button" aria-label="上一张">←</button>
@@ -433,6 +459,10 @@ var state={type:'',mat:'',col:'',q:'',list:CASES.slice(),rot:0,vel:0,tilt:0,tilt
    手机同步极轻震。WebAudio 现场合成纸声（宽带噪声柔起柔落+随机音高），无机械咔哒、无音频文件；
    必须等用户手势后才解锁发声 */
 var tickCtx=null,tickArmed=false,lastTickSlot=0,lastTickAt=0;
+var soundOn=true;try{var _sp=localStorage.getItem('arch-sound');soundOn=_sp==null?!reduced:_sp==='1'}catch(_){soundOn=!reduced}
+function syncSoundBtn(){var b=$('#soundBtn');if(!b)return;b.classList.toggle('off',!soundOn);b.setAttribute('aria-pressed',soundOn);b.title=soundOn?'书页音效：开':'书页音效：关'}
+syncSoundBtn();
+$('#soundBtn').addEventListener('click',function(){soundOn=!soundOn;try{localStorage.setItem('arch-sound',soundOn?'1':'0')}catch(_){}syncSoundBtn();if(soundOn){unlockTick();setTimeout(function(){playTick(false)},60)}});
 function unlockTick(){tickArmed=true;
   try{var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
     if(!tickCtx)tickCtx=new AC();
@@ -457,7 +487,7 @@ function paperNoise(t,dur,peak,fFrom,fTo,q,attack){
   g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
   src.connect(bp);bp.connect(g);g.connect(tickCtx.destination);src.start(t)}
 function playTick(landing){
-  if(!tickArmed||document.hidden||state.open)return;
+  if(!soundOn||!tickArmed||document.hidden||state.open)return;
   var now=performance.now();
   if(now-lastTickAt<(landing?70:55))return; /* 快甩时纸声不叠成一团 */
   lastTickAt=now;
@@ -637,7 +667,7 @@ function layoutBookTransform(rec){if(rec._tf)rec.el.style.transform=rec._tf+' '+
 var captionKey='',captionAnimAt=0;
 function showCaption(c,idx,tag){var key=c.id+'|'+(tag||'')+'|'+state.list.length;if(captionKey===key)return;captionKey=key;
   $('#capNo').textContent=String(idx+1).padStart(2,'0')+' / '+String(state.list.length).padStart(2,'0')+' · '+c.type+(c.id===CASES[0].id?' · 最新抵达':'')+(tag?' · '+tag:'');
-  $('#capTitle').textContent=c.title;
+  var _ct=$('#capTitle');_ct.textContent=c.title;_ct.classList.toggle('long',c.title.length>22);
   var plans=planCount(c);
   $('#capMeta').textContent=[c.architect,c.location,c.year?c.year+' 年':'',String(c.area||'').replace(/(\d)\s*(㎡|m²)/g,'$1\u2060$2'),plans?'户型图\u00A0'+plans+'\u00A0张':''].filter(Boolean).join(' · ');
   var now=performance.now();
@@ -895,7 +925,7 @@ function renderDetail(c){
   var plans=c.gallery.filter(function(g){return g.kind==='户型图'});
   var others=c.gallery.filter(function(g){return g.kind!=='户型图'});
   function card(g,plan){var idx=c.gallery.indexOf(g);
-    return '<figure class="card'+(plan?' plan':'')+'" data-lb="'+idx+'"><img loading="lazy" decoding="async" src="'+imgSrc(g)+'" alt="'+esc(g.caption)+'">'+
+    return '<figure class="card'+(plan?' plan':'')+'" data-lb="'+idx+'" tabindex="0" role="button" aria-label="放大查看：'+esc(g.caption)+'"><img loading="lazy" decoding="async" src="'+imgSrc(g)+'" alt="'+esc(g.caption)+'">'+
       '<figcaption><span class="k">'+esc(g.kind)+'</span>'+esc(g.caption)+(g.credit?'<br><span style="color:var(--faint)">'+esc(g.credit)+'</span>':'')+'</figcaption></figure>'}
   var rel=CASES.filter(function(x){return x.type===c.type&&x.slug!==c.slug}).slice(0,4);
   $('#detail').innerHTML=
@@ -915,10 +945,10 @@ function renderDetail(c){
    '<div class="sources">来源<br>'+c.sources.map(function(s){return '<a href="'+esc(s.url)+'" target="_blank" rel="noopener">'+esc(s.label)+' ↗</a>'}).join('<br>')+'</div>'+
    '<h3 class="gal-title">接着看</h3><div class="related">'+rel.map(function(r){
      return '<button class="rel" type="button" data-open="'+r.slug+'"><img loading="lazy" data-cover src="'+r.cover+'" alt=""><span data-related-title>'+esc(r.title)+'<br><small>'+esc(r.architect)+' · '+esc(r.year)+'</small></span></button>'}).join('')+'</div>'+
-   '<footer><span>建筑设计资料库 · 31 本案例精读</span><span>图片版权归原摄影师与来源站所有</span></footer>';
+   '<footer><span>建筑设计资料库 · '+CASES.length+' 本案例精读</span><span>图片版权归原摄影师与来源站所有</span></footer>';
   $('#back').addEventListener('click',closeCase);
   var jp=$('#jumpPlans');if(jp)jp.addEventListener('click',function(){$('#plans').scrollIntoView({behavior:reduced?'auto':'smooth'})});
-  document.querySelectorAll('[data-lb]').forEach(function(el){el.addEventListener('click',function(){openLB(c,+el.dataset.lb)})});
+  document.querySelectorAll('[data-lb]').forEach(function(el){el.addEventListener('click',function(){openLB(c,+el.dataset.lb)});el.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();openLB(c,+el.dataset.lb)}})});
   document.querySelectorAll('[data-open]').forEach(function(el){el.addEventListener('click',function(){
     var nc=CASES.find(function(x){return x.slug===el.dataset.open});
     openCase(nc,el.querySelector('[data-cover]'))})});
@@ -955,7 +985,7 @@ function openCase(c,coverEl){
   nameCover(coverEl||null);
   if(!fromDetail)hideBookForFlight(coverEl||null);
   runTransition(fromDetail?'next':'open',function(){
-    state.open=c;renderDetail(c);
+    state.open=c;document.title=c.title+' · 建筑设计资料库';renderDetail(c);
     $('#home').classList.add('hidden');$('#detail').classList.add('show');
     window.scrollTo(0,0);
     var dc2=document.querySelector('[data-detail-cover]');if(dc2)dc2.style.setProperty('view-transition-name','book-cover');
@@ -966,7 +996,7 @@ function closeCase(){
   var c=state.open;if(!c)return;
   preloadCase(c);
   runTransition('close',function(){
-    state.open=null;
+    state.open=null;document.title='建筑设计资料库';
     $('#detail').classList.remove('show');$('#home').classList.remove('hidden');
     window.scrollTo(0,savedScroll);
     var idx=state.list.indexOf(c);
@@ -980,14 +1010,19 @@ function closeCase(){
   });
 }
 addEventListener('keydown',function(e){
-  if(e.key==='Escape'){if($('#lb').classList.contains('show'))closeLB();else if(state.open)closeCase()}
-  if(!state.open){if(e.key==='ArrowLeft')rotateBy(-1);if(e.key==='ArrowRight')rotateBy(1)}
+  var lbOpen=$('#lb').classList.contains('show');
+  if(e.key==='Escape'){if(lbOpen)closeLB();else if(state.open)closeCase();return}
+  if(lbOpen){if(e.key==='ArrowLeft')$('#lbPrev').click();if(e.key==='ArrowRight')$('#lbNext').click();return}
+  var tag=(e.target&&e.target.tagName)||'';
+  if(e.key==='/'&&!state.open&&tag!=='INPUT'&&tag!=='SELECT'&&tag!=='TEXTAREA'){e.preventDefault();$('#q').focus();return}
+  if(!state.open&&tag!=='INPUT'&&tag!=='SELECT'){if(e.key==='ArrowLeft')rotateBy(-1);if(e.key==='ArrowRight')rotateBy(1)}
 });
 if(window.ResizeObserver){new ResizeObserver(function(){stageSize={w:stage.clientWidth,h:stage.clientHeight};layout()}).observe(stage)}
 addEventListener('resize',function(){stageSize={w:stage.clientWidth,h:stage.clientHeight};layout()});
 var lb={c:null,i:0};
-function openLB(c,i){lb.c=c;lb.i=i;$('#lb').classList.add('show');drawLB();document.body.style.overflow='hidden'}
-function closeLB(){$('#lb').classList.remove('show');document.body.style.overflow=''}
+var lbReturnFocus=null;
+function openLB(c,i){lb.c=c;lb.i=i;lbReturnFocus=document.activeElement;$('#lb').classList.add('show');drawLB();document.body.style.overflow='hidden';$('#lbClose').focus()}
+function closeLB(){$('#lb').classList.remove('show');document.body.style.overflow='';if(lbReturnFocus&&lbReturnFocus.focus)lbReturnFocus.focus()}
 function drawLB(){var g=lb.c.gallery[lb.i];$('#lbImg').src=imgSrc(g);$('#lbImg').alt=g.caption;
   $('#lbCount').textContent=(lb.i+1)+' / '+lb.c.gallery.length+' · '+g.kind;
   $('#lbCap').textContent=g.caption+(g.credit?' · '+g.credit:'')}
@@ -995,6 +1030,11 @@ $('#lbClose').addEventListener('click',closeLB);
 $('#lbPrev').addEventListener('click',function(){lb.i=(lb.i-1+lb.c.gallery.length)%lb.c.gallery.length;drawLB()});
 $('#lbNext').addEventListener('click',function(){lb.i=(lb.i+1)%lb.c.gallery.length;drawLB()});
 $('#lb').addEventListener('click',function(e){if(e.target.id==='lb'||e.target.className==='view')closeLB()});
+(function(){var a=CASES.filter(function(c){return c.type==='建筑'}).length,b=CASES.length-a;
+ var v=document.querySelector('.topbar .vol');if(v)v.textContent=CASES.length+' volumes · 每日 00:00';
+ var cp=$('#countpill');if(cp)cp.textContent='建筑 '+a+' · 室内改造 '+b;
+ document.querySelectorAll('#filters .chip').forEach(function(ch){var n=ch.dataset.type?CASES.filter(function(c){return c.type===ch.dataset.type}).length:CASES.length;var el=ch.querySelector('.n');if(el)el.textContent=n});
+ var md=document.querySelector('meta[name="description"]');if(md)md.content=CASES.length+' 本建筑与室内改造案例精读：定位、空间、材质颜色、细节节点、可迁移手法，附参考图与户型图。'})();
 layout();renderChips();preloadAllBooks();
 window.__upgradeFront=function(){var idx=state.frontIdx>=0?state.frontIdx:0;[0,1,-1,2,-2].forEach(function(off){var it=state.list[((idx+off)%state.list.length+state.list.length)%state.list.length];if(it)upgradeCover(bookEls[it.slug])})};
 loadImgsIdle();
