@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://static-2026.dezeen.com" crossorigin>
 <link rel="dns-prefetch" href="https://images.adsttc.com">
 <title>ARCH LIBRARY · 建筑设计资料库</title>
-<meta name="description" content="104 本建筑与室内改造案例精读：定位、空间、材质颜色、细节节点、可迁移手法，附参考图与户型图。">
+<meta name="description" content="154 本建筑与室内改造案例精读：定位、空间、材质颜色、细节节点、可迁移手法，附参考图与户型图。">
 <style>
 :root{color-scheme:dark;--bg:#101211;--surface:#171918;--surface2:#1c1e1c;--ink:#f4f0e4;--dim:#b9beb9;--faint:#8b949a;--khaki:#dec9a0;--accent:#d96a44;--denim:#a9c6da;--line:rgba(244,240,228,.16);--serif:"Noto Serif SC","Songti SC","STSong",serif;--sans:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -611,15 +611,108 @@ html.vt-close::view-transition-old(root),html.vt-close::view-transition-new(root
 #detail .d-feature img.loaded{opacity:1}
 #detail figure.card.img-failed img{opacity:1}
 #detail .grid.plans figure.card img{aspect-ratio:auto;height:auto;max-height:78vh;width:100%}
+
+/* ===== 2026-12-22 手机优先修复 + 电脑端统一打磨（首个用户反馈） ===== */
+html,body{overflow-x:clip}
+img{max-width:100%}
+.detail img{max-width:100%}
+/* 电脑端：渐变回来——暖光展厅 + 纵深暗角，玻璃/胶囊同一配方 */
+.hero{background:radial-gradient(ellipse 58% 42% at 50% 40%,rgba(255,240,214,.16),rgba(255,240,214,.05) 46%,transparent 68%),radial-gradient(ellipse 90% 55% at 50% 112%,rgba(150,112,70,.20),transparent 58%),radial-gradient(ellipse 120% 90% at 50% 50%,transparent 55%,rgba(0,0,0,.55) 100%),linear-gradient(180deg,#0b0c0b 0%,#101211 52%,#060707 100%)}
+.stage::before{background:radial-gradient(ellipse at 50% 38%,rgba(255,244,220,.18),rgba(255,244,220,.05) 48%,transparent 68%)}
+.caption{background:radial-gradient(ellipse 72% 100% at 50% 55%,rgba(5,6,6,.72),rgba(5,6,6,.38) 58%,transparent 78%);padding:14px 28px 10px;border-radius:24px}
+.caption h2{text-shadow:0 2px 18px rgba(0,0,0,.9);letter-spacing:.03em}
+.caption .meta{text-shadow:0 1px 10px rgba(0,0,0,.9)}
+.topbar .brand{font-family:var(--serif);font-weight:600}
+.detail{background:radial-gradient(ellipse 80% 520px at 50% 0,rgba(255,240,214,.07),transparent 65%),linear-gradient(180deg,#1b1d1c 0,#151716 900px,#101211 1700px)}
+.d-info{background:linear-gradient(160deg,rgba(52,55,51,.97),rgba(33,36,34,.97) 55%,rgba(26,28,27,.97));border:1px solid rgba(255,252,240,.16);box-shadow:0 24px 60px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,252,240,.28)}
+section.blk .txt{letter-spacing:.015em}
+.d-galhead h3,.d-relhead h3{letter-spacing:.04em}
+figure.card{border-color:rgba(244,240,228,.14);background:linear-gradient(180deg,#1d1f1e,#171918)}
+@media(min-width:1024px){
+ .toolbar{bottom:32px}.caption{bottom:9.8rem}
+ .topbar{padding-bottom:18px}
+ .countpill{top:22px}
+ section.blk{padding:56px 0}
+ .d-wrap{padding:0 40px}
+}
+/* 手机端：胶囊不重叠、书名不重影、详情不溢出 */
+@media(max-width:767px){
+ .hero{padding:calc(14px + env(safe-area-inset-top,0px)) 16px 0}
+ .topbar{padding-bottom:12px;gap:10px}
+ .topbar .brand{font-size:12.5px;letter-spacing:.2em}
+ .topbar .vol{display:none}
+ .countpill{top:calc(58px + env(safe-area-inset-top,0px));left:16px;right:auto;transform:none;padding:6px 11px;font-size:11px}
+ .caption{bottom:calc(158px + env(safe-area-inset-bottom,0px));width:min(94vw,560px);height:auto;padding:10px 14px 8px}
+ .caption .no{font-size:10.5px;letter-spacing:.22em}
+ .caption h2{font-size:1.28rem;line-height:1.35;height:2.7em;margin-top:4px}
+ .caption h2.long{font-size:1.08rem}
+ .caption .meta{font-size:11.5px;margin-top:3px}
+ .toolbar{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));gap:8px}
+ .toolbar .row{gap:8px}
+ .search{height:46px;padding:0 16px}
+ .filters{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;gap:7px;padding:2px 2px 4px;-webkit-overflow-scrolling:touch;mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 22px),transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 22px),transparent)}
+ .filters::-webkit-scrollbar{display:none}
+ .chip{height:37px;padding:0 13px;font-size:12.5px;letter-spacing:.08em;flex:none}
+ .chip-select{height:37px;font-size:12.5px;flex:none}
+ .filterwrap{flex:none}
+ .chipsrow.show{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;max-height:36px;padding-bottom:2px}
+ .chipsrow::-webkit-scrollbar{display:none}
+ .selchip{flex:none}
+ .capsule-panel{left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));max-height:76dvh;border-radius:24px}
+ .suggest{max-height:44dvh}
+ /* 详情 */
+ .d-wrap{padding:0 16px}
+ .d-hero2{height:70svh;min-height:470px}
+ .d-hero-in .d-wrap{padding-bottom:64px}
+ .d-eyebrow{font-size:11px;letter-spacing:.16em}
+ .d-hero2 h2{font-size:1.62rem;line-height:1.38;margin-top:12px;overflow-wrap:anywhere}
+ .d-hero-meta{font-size:13px;line-height:1.8;letter-spacing:.03em;overflow-wrap:anywhere}
+ .d-hero-stats{gap:6px}.d-hero-stats span{font-size:11.5px;padding:4px 10px}
+ .d-info{margin-top:-44px;padding:16px 16px 12px;border-radius:16px}
+ .d-info-grid{grid-template-columns:1fr 1fr;gap:13px 16px}
+ .d-info .k{font-size:10.5px;letter-spacing:.16em}
+ .d-info .v{font-size:13.5px;line-height:1.6}
+ .d-actions{gap:7px}.d-actions a,.d-actions .jump{min-height:36px;padding:0 13px;font-size:12.5px}
+ section.blk{padding:32px 0}
+ section.blk .txt{font-size:15.5px;line-height:1.92;overflow-wrap:anywhere}
+ section.blk.lead .txt{font-size:1.14rem;line-height:1.95}
+ section.blk.verdict .txt{font-size:1.04rem;line-height:1.92}
+ .d-feature{margin:4px 0;border-radius:12px}
+ .d-feature img{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;max-height:none}
+ .d-feature figcaption{padding:36px 16px 12px;font-size:12.5px}
+ .d-pal-grid{grid-template-columns:1fr 1fr;gap:10px}
+ .d-galhead{margin-top:48px;padding-top:30px;gap:14px}
+ .d-galnav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;max-width:100%;padding-bottom:4px}
+ .d-galnav::-webkit-scrollbar{display:none}
+ .d-galnav button{flex:none}
+ .d-group{margin-top:32px}
+ .d-group-head{flex-wrap:wrap;gap:8px}
+ .d-masonry{columns:2;column-gap:8px}
+ .d-masonry figure.card{margin-bottom:8px}
+ #detail figure.card img{width:100%}
+ figure.card figcaption{padding:8px 9px;font-size:11.5px;line-height:1.6;overflow-wrap:anywhere}
+ .grid.plans{grid-template-columns:1fr;gap:10px}
+ #detail .grid.plans figure.card img{max-height:70vh}
+ .related{grid-template-columns:1fr 1fr;gap:10px}
+ .rel img{aspect-ratio:4/3.4}
+ .d-sources a{flex-wrap:wrap;gap:4px 12px;font-size:13.5px;overflow-wrap:anywhere}
+ .d-backbar{left:12px;top:calc(12px + env(safe-area-inset-top,0px))}
+ .lb .view{padding:0 8px}
+}
+@media(max-width:380px){
+ .caption h2{font-size:1.16rem}
+ .d-info-grid{grid-template-columns:1fr 1fr;gap:11px 12px}
+ .d-hero2 h2{font-size:1.45rem}
+}
 </style>
 </head>
 <body>
 <header class="hero scene-no-select" id="home">
   <div class="topbar">
     <p class="brand">ARCH LIBRARY<span class="eyebrow-en">建筑设计资料库</span></p>
-    <p class="vol mono">31 volumes · 每日 00:00</p>
+    <p class="vol mono">154 volumes · 每日 00:00</p>
   </div>
-  <p class="countpill glass-soft mono" id="countpill">建筑 16 · 室内改造 15</p>
+  <p class="countpill glass-soft mono" id="countpill">建筑 77 · 室内改造 77</p>
   <p class="side-motto" aria-hidden="true">克制的材料 · 放肆的光</p>
   <div class="stage" id="stage" role="group" aria-label="案例封面横排：拖动或滚轮滑动，中间一本点击打开"></div>
   <div class="titleblock">
@@ -627,7 +720,7 @@ html.vt-close::view-transition-old(root),html.vt-close::view-transition-new(root
     <p class="label-cn">每日精读 · 建筑 ↔ 室内改造</p>
     <h1>每天，一本书<br>慢慢读完。</h1>
     <div class="rule" aria-hidden="true"></div>
-    <p class="sub">104 本案例精读——空间、材质颜色、细节节点与户型图，一本一本慢慢看。</p>
+    <p class="sub">154 本案例精读——空间、材质颜色、细节节点与户型图，一本一本慢慢看。</p>
   </div>
   <div class="caption" id="caption" aria-hidden="true">
     <p class="no mono" id="capNo"></p>
@@ -652,9 +745,9 @@ html.vt-close::view-transition-old(root),html.vt-close::view-transition-new(root
         <button class="clear" id="qClear" type="button" aria-label="清除搜索">✕</button>
       </div><div class="suggest" id="suggest" role="listbox" aria-label="搜索建议"></div></div>
       <div class="filters" id="filters">
-        <button class="chip glass-pill on" type="button" data-type="" aria-pressed="true"><span class="lens"></span><span class="t">全部 <span class="n">31</span></span></button>
-        <button class="chip glass-pill" type="button" data-type="建筑" aria-pressed="false"><span class="lens"></span><span class="t">建筑 <span class="n">16</span></span></button>
-        <button class="chip glass-pill" type="button" data-type="室内改造" aria-pressed="false"><span class="lens"></span><span class="t">室内改造 <span class="n">15</span></span></button>
+        <button class="chip glass-pill on" type="button" data-type="" aria-pressed="true"><span class="lens"></span><span class="t">全部 <span class="n">154</span></span></button>
+        <button class="chip glass-pill" type="button" data-type="建筑" aria-pressed="false"><span class="lens"></span><span class="t">建筑 <span class="n">77</span></span></button>
+        <button class="chip glass-pill" type="button" data-type="室内改造" aria-pressed="false"><span class="lens"></span><span class="t">室内改造 <span class="n">77</span></span></button>
         <span class="filterwrap" id="matWrap"></span>
         <span class="filterwrap" id="colWrap"></span>
         <span class="filterwrap" id="areaWrap"></span>
@@ -902,7 +995,7 @@ function showCaption(c,idx,tag){var key=c.id+'|'+(tag||'')+'|'+state.list.length
   $('#capMeta').textContent=[c.architect,c.location,c.year?c.year+' 年':'',String(c.area||'').replace(/(\d)\s*(㎡|m²)/g,'$1\u2060$2'),plans?'户型图\u00A0'+plans+'\u00A0张':''].filter(Boolean).join(' · ');
   var now=performance.now();
   if(!state.dragging&&!reduced&&Math.abs(state.vel)<0.25&&now-captionAnimAt>400){captionAnimAt=now;
-    caption.animate([{transform:'translateX(-50%) translateY(8px)',opacity:.35},{transform:'translateX(-50%) translateY(0)',opacity:1}],{duration:450,easing:'cubic-bezier(.22,1,.36,1)'})}}
+    caption.getAnimations().forEach(function(a){a.cancel()});caption.animate([{transform:'translateX(-50%) translateY(4px)'},{transform:'translateX(-50%) translateY(0)'}],{duration:320,easing:'cubic-bezier(.22,1,.36,1)'})}}
 function showFrontCaption(){var c=state.list[state.frontIdx]||state.list[0];if(c)showCaption(c,Math.max(0,state.list.indexOf(c)))}
 var rotVelEst=0,lastRotT=0;
 function preloadAhead(frontIdx,force){var list=state.list,n=list.length;if(!n)return;
