@@ -429,8 +429,9 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(m){return
 function planCount(c){return c.gallery.filter(function(g){return g.kind==='户型图'}).length}
 var stage=$('#stage'),caption=$('#caption');
 var state={type:'',mat:'',col:'',q:'',list:CASES.slice(),rot:0,vel:0,tilt:0,tiltVel:0,dragging:false,hover:null,frontIdx:-1,open:null,spring:null};
-/* iOS 滚轮式反馈：每过一本一声短促咔哒，落位一声稍沉的确认音；手机同步轻震。
-   WebAudio 现场合成（滤波噪声+高频短音），无音频文件；必须等用户手势后才解锁发声 */
+/* 书页反馈：这是书不是机械时钟——每过一本一声柔和纸页摩擦沙沙，落位一声轻放书的闷响；
+   手机同步极轻震。WebAudio 现场合成纸声（宽带噪声柔起柔落+随机音高），无机械咔哒、无音频文件；
+   必须等用户手势后才解锁发声 */
 var tickCtx=null,tickArmed=false,lastTickSlot=0,lastTickAt=0;
 function unlockTick(){tickArmed=true;
   try{var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
@@ -438,32 +439,40 @@ function unlockTick(){tickArmed=true;
     if(tickCtx.state==='suspended')tickCtx.resume()}catch(_){}}
 ['pointerdown','keydown','wheel','touchstart'].forEach(function(ev){
   addEventListener(ev,unlockTick,{passive:true,capture:true})});
+function paperNoise(t,dur,peak,fFrom,fTo,q,attack){
+  var len=Math.max(1,Math.floor(tickCtx.sampleRate*dur));
+  var buf=tickCtx.createBuffer(1,len,tickCtx.sampleRate),ch=buf.getChannelData(0),prev=0;
+  for(var i=0;i<len;i++){var x=i/len;
+    /* 纸纤维颗粒：白噪声轻微平滑，包络柔起柔落，绝不硬起音 */
+    prev=prev*0.35+(Math.random()*2-1)*0.65;
+    ch[i]=prev*Math.pow(Math.sin(Math.PI*Math.pow(x,0.8)),1.6)*(0.75+0.25*Math.random())}
+  var src=tickCtx.createBufferSource();src.buffer=buf;
+  src.playbackRate.value=0.92+Math.random()*0.16; /* 每页音高略不同，像真纸 */
+  var bp=tickCtx.createBiquadFilter();bp.type='bandpass';bp.Q.value=q;
+  bp.frequency.setValueAtTime(fFrom,t);
+  bp.frequency.exponentialRampToValueAtTime(fTo,t+dur); /* 摩擦面扫过，频率缓移 */
+  var g=tickCtx.createGain();
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(peak,t+attack);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  src.connect(bp);bp.connect(g);g.connect(tickCtx.destination);src.start(t)}
 function playTick(landing){
   if(!tickArmed||document.hidden||state.open)return;
   var now=performance.now();
-  if(now-lastTickAt<(landing?55:38))return; /* 快甩时不连成机关枪 */
+  if(now-lastTickAt<(landing?70:55))return; /* 快甩时纸声不叠成一团 */
   lastTickAt=now;
-  if(navigator.vibrate&&!reduced){try{navigator.vibrate(landing?14:4)}catch(_){}}
+  if(navigator.vibrate&&!reduced){try{navigator.vibrate(landing?10:3)}catch(_){}}
   if(!tickCtx||tickCtx.state!=='running')return;
-  try{var t=tickCtx.currentTime,dur=landing?0.045:0.028;
-    /* 噪声咔哒主体 */
-    var len=Math.max(1,Math.floor(tickCtx.sampleRate*dur));
-    var buf=tickCtx.createBuffer(1,len,tickCtx.sampleRate),ch=buf.getChannelData(0);
-    for(var i=0;i<len;i++)ch[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.2);
-    var src=tickCtx.createBufferSource();src.buffer=buf;
-    var bp=tickCtx.createBiquadFilter();bp.type='bandpass';
-    bp.frequency.value=landing?1650:2350;bp.Q.value=landing?1.1:1.6;
-    var g=tickCtx.createGain();
-    g.gain.setValueAtTime(landing?0.16:0.10,t);
-    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
-    src.connect(bp);bp.connect(g);g.connect(tickCtx.destination);src.start(t);
-    /* 一点高频骨架，让咔哒更像 iOS 滚轮的机械齿感 */
-    var osc=tickCtx.createOscillator(),og=tickCtx.createGain();
-    osc.type='sine';osc.frequency.setValueAtTime(landing?1180:1560,t);
-    osc.frequency.exponentialRampToValueAtTime(landing?760:980,t+dur);
-    og.gain.setValueAtTime(landing?0.028:0.018,t);
-    og.gain.exponentialRampToValueAtTime(0.0001,t+dur);
-    osc.connect(og);og.connect(tickCtx.destination);osc.start(t);osc.stop(t+dur+0.01);
+  try{var t=tickCtx.currentTime;
+    if(landing){
+      /* 轻落位：低频纸面闷响+一层薄沙，像书轻轻放回桌面 */
+      paperNoise(t,0.20,0.11,420,240,0.7,0.035);
+      paperNoise(t+0.015,0.14,0.035,1800,1100,0.6,0.04);
+    }else{
+      /* 过一本：书页擦过封面的柔和沙沙，起落都软 */
+      paperNoise(t,0.13,0.055,1500+Math.random()*500,2600+Math.random()*700,0.55,0.045);
+      paperNoise(t+0.03,0.09,0.022,3200,2100,0.5,0.035);
+    }
   }catch(_){}}
 function checkSlotTick(){
   var slot=Math.round(state.rot);
