@@ -704,6 +704,46 @@ figure.card{border-color:rgba(244,240,228,.14);background:linear-gradient(180deg
  .d-info-grid{grid-template-columns:1fr 1fr;gap:11px 12px}
  .d-hero2 h2{font-size:1.45rem}
 }
+
+/* ===== 手机端全面收尾 2026-12-22：真机尺寸 360/390/430 ===== */
+html,body{overflow-x:clip;overscroll-behavior-y:none}
+#detail img,.rel img{max-width:100%}
+@media(max-width:767px){
+ .hero{height:100svh;height:100dvh}
+ .caption{width:calc(100vw - 24px);max-width:560px;bottom:calc(154px + env(safe-area-inset-bottom,0px))}
+ .hero:has(.chipsrow.show) .caption{bottom:calc(196px + env(safe-area-inset-bottom,0px))}
+ .caption h2{height:auto;min-height:2.7em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+ .caption .meta{max-width:100%}
+ .filters{mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent);-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent);scroll-padding-left:2px}
+ .chip,.chip-select{height:40px}
+ .search{height:48px}
+ .search input{font-size:16px}
+ .countpill{max-width:calc(100vw - 32px);overflow:hidden;text-overflow:ellipsis}
+ .d-hero2{height:min(72svh,640px);min-height:500px}
+ .d-hero-in{max-height:100%}
+ .d-info .cell{min-width:0}
+ .d-info .v{overflow-wrap:anywhere}
+ .d-masonry figure.card{break-inside:avoid}
+ .d-masonry figure.card img,.grid.plans figure.card img{width:100%;height:auto}
+ .grid.plans figure.card img{object-fit:contain;background:#f4f0e4}
+ .rel{min-width:0}.rel img{width:100%;height:auto}
+ .rel .tt,.rel small,.rel .why{overflow-wrap:anywhere}
+ .lb .view img{max-width:100vw;max-height:calc(100dvh - 150px);object-fit:contain}
+ .lb .cap{overflow-wrap:anywhere;text-align:center}
+ section.blk .txt,.d-hero-meta,.d-eyebrow{overflow-wrap:anywhere}
+ .d-galhead,.d-group-head,.d-relhead{min-width:0}
+}
+@media(max-width:380px){
+ .caption{bottom:calc(150px + env(safe-area-inset-bottom,0px))}
+ .caption h2{font-size:1.14rem}
+ .d-hero2{min-height:470px}
+ .chip{padding:0 11px}
+}
+@media(max-height:700px) and (max-width:767px){
+ .caption{bottom:calc(146px + env(safe-area-inset-bottom,0px));padding-top:6px}
+ .caption h2{min-height:0;font-size:1.12rem}
+ .countpill{display:none}
+}
 </style>
 </head>
 <body>
@@ -1017,7 +1057,8 @@ function showFrontCaption(){var c=state.list[state.frontIdx]||state.list[0];if(c
 var rotVelEst=0,lastRotT=0;
 function preloadAhead(frontIdx,force){var list=state.list,n=list.length;if(!n)return;
   var now=performance.now();if(!force&&now-dirPreloadAt<28)return;dirPreloadAt=now;
-  upgradeNearCovers(frontIdx); /* 滑动途中邻本就换清晰图，不等落位到中心 */
+  var _spd0=Math.max(Math.abs(state.vel||0),Math.abs(rotVelEst));
+  if(!(isTouchMobile&&state.dragging&&_spd0>2.2))upgradeNearCovers(frontIdx); /* 快滑时不抢帧解码高清，落位再升 */
   /* 速度自适应：滑得越快，沿方向预载越远（快甩可达前方 30+ 本小图） */
   var speed=Math.max(Math.abs(state.vel||0),Math.abs(rotVelEst));
   var ahead=(isTouchMobile?9:12)+Math.min(26,Math.ceil(speed*7)),behind=5,offs=[0];
@@ -1040,7 +1081,14 @@ function layout(){
   var stepA=(desktop?0.30:0.33)*(n<=5?1.22:n<=7?1.10:1), R=spacing/stepA, sinkK=desktop?0.62:0.45;
   var pos=state.rot;
   var frontIdx=n?(n>7?((Math.round(pos)%n)+n)%n:clamp(Math.round(pos),0,n-1)):0;
-  list.forEach(function(c,i){
+  var winAll=desktop?7.5:4.6,reach=Math.ceil(winAll+9);
+  var idxs=[];
+  if(n>7){var center=Math.round(pos);for(var oi=-reach;oi<=reach;oi++)idxs.push(((center+oi)%n+n)%n)}
+  else{for(var ii=0;ii<n;ii++)idxs.push(ii)}
+  if(layout._prevIdxs)layout._prevIdxs.forEach(function(pi){if(idxs.indexOf(pi)<0){var pr=bookEls[list[pi]&&list[pi].slug];if(pr&&pr.el.style.visibility!=='hidden'){pr.el.style.visibility='hidden';pr.el.classList.remove('live');pr._live=false}}});
+  layout._prevIdxs=idxs.slice();
+  idxs.forEach(function(i){
+    var c=list[i];if(!c)return;
     var rec=bookEls[c.slug];
     var d=(-rec.slotA)-pos; if(n>7)d-=n*Math.round(d/n); /* 距中心本数，连续；多本时环绕无尽横排 */
     var ad=Math.abs(d);
@@ -1364,6 +1412,7 @@ var detailIO=null;
 /* 详情图加载：先出 medium 快图（点开大图同源、已缓存），高清解码完无闪升级；失败回退、再失败留占位不白屏 */
 function detailImgLoad(el){el.classList.add('loaded');
   var hi=el.dataset.hi;
+  if(hi&&innerWidth<768&&el.dataset.plan!=='1')return; /* 手机图卡 medium 已够 3x，large 只给户型图，省流量防卡 */
   if(hi&&el.src!==hi&&!el.dataset.upgraded){el.dataset.upgraded='1';
     var im=new Image();im.decoding='async';
     im.onload=function(){if(im.decode)im.decode().then(function(){el.src=hi},function(){el.src=hi});else el.src=hi};
@@ -1374,7 +1423,8 @@ function detailImgError(el){
   el.classList.add('loaded');var f=el.closest('figure');if(f)f.classList.add('img-failed')}
 function detailImgTag(g,cls){var src=imgSrc(g),hi=detailImg(g);
   var idx=(typeof g.src==='number')?' data-img-idx="'+g.src+'"':'';
-  return '<img loading="lazy" decoding="async" onload="detailImgLoad(this)" onerror="detailImgError(this)"'+(src?' src="'+esc(src)+'"':'')+idx+(hi&&hi!==src?' data-hi="'+esc(hi)+'"':'')+' alt="'+esc(g.caption)+'">'}
+  var isPlan=(g.kind==='户型图'||g.kind==='图纸')?' data-plan="1"':'';
+  return '<img loading="lazy" decoding="async" onload="detailImgLoad(this)" onerror="detailImgError(this)"'+(src?' src="'+esc(src)+'"':'')+idx+isPlan+(hi&&hi!==src?' data-hi="'+esc(hi)+'"':'')+' alt="'+esc(g.caption)+'">'}
 function fillDetailImgs(){document.querySelectorAll('#detail img[data-img-idx]').forEach(function(el){
   var u=__IMGS[+el.dataset.imgIdx];if(u&&!el.getAttribute('src'))el.src=u})}
 function renderDetail(c){
@@ -1528,7 +1578,7 @@ addEventListener('keydown',function(e){
   if(!state.open&&tag!=='INPUT'&&tag!=='SELECT'){if(e.key==='ArrowLeft')rotateBy(-1);if(e.key==='ArrowRight')rotateBy(1)}
 });
 if(window.ResizeObserver){new ResizeObserver(function(){stageSize={w:stage.clientWidth,h:stage.clientHeight};layout()}).observe(stage)}
-addEventListener('resize',function(){stageSize={w:stage.clientWidth,h:stage.clientHeight};layout()});
+addEventListener('resize',function(){var nw=stage.clientWidth,nh=stage.clientHeight;if(nw===stageSize.w&&Math.abs(nh-stageSize.h)<130&&!state.open)return;stageSize={w:nw,h:nh};layout()});
 var lb={c:null,i:0};
 var lbReturnFocus=null;
 function openLB(c,i){lb.c=c;lb.i=i;lbReturnFocus=document.activeElement;$('#lb').classList.add('show');drawLB();document.body.style.overflow='hidden';$('#lbClose').focus()}
