@@ -196,6 +196,8 @@ button.capsule-open{border-color:rgba(255,252,240,.52);filter:brightness(1.14);o
 .dim,.rim,.glare{contain:strict}
 .navbtns{left:18px;right:18px;top:44%;bottom:auto;transform:translateY(-50%);justify-content:space-between}
 @media(max-width:1023px){
+ .book.live .book3d,.book.live .face-cover{will-change:auto}
+ .glass,.capsule-panel{-webkit-backdrop-filter:none;backdrop-filter:none}
  .countpill{top:4.4rem}
  .caption{bottom:12.5rem;height:7.6rem}
  .caption .hintline{display:none}
@@ -459,7 +461,7 @@ var state={type:'',mat:'',col:'',q:'',list:CASES.slice(),rot:0,vel:0,tilt:0,tilt
    手机同步极轻震。WebAudio 现场合成纸声（宽带噪声柔起柔落+随机音高），无机械咔哒、无音频文件；
    必须等用户手势后才解锁发声 */
 var tickCtx=null,tickArmed=false,lastTickSlot=0,lastTickAt=0;
-var soundOn=true;try{var _sp=localStorage.getItem('arch-sound');soundOn=_sp==null?!reduced:_sp==='1'}catch(_){soundOn=!reduced}
+var soundOn=true;try{var _sp=localStorage.getItem('arch-sound');soundOn=_sp==null?true:_sp==='1'}catch(_){soundOn=true}
 function syncSoundBtn(){var b=$('#soundBtn');if(!b)return;b.classList.toggle('off',!soundOn);b.setAttribute('aria-pressed',soundOn);b.title=soundOn?'书页音效：开':'书页音效：关'}
 syncSoundBtn();
 $('#soundBtn').addEventListener('click',function(){soundOn=!soundOn;try{localStorage.setItem('arch-sound',soundOn?'1':'0')}catch(_){}syncSoundBtn();if(soundOn){unlockTick();setTimeout(function(){playTick(false)},60)}});
@@ -491,17 +493,17 @@ function playTick(landing){
   var now=performance.now();
   if(now-lastTickAt<(landing?70:55))return; /* 快甩时纸声不叠成一团 */
   lastTickAt=now;
-  if(navigator.vibrate&&!reduced){try{navigator.vibrate(landing?10:3)}catch(_){}}
-  if(!tickCtx||tickCtx.state!=='running')return;
-  try{var t=tickCtx.currentTime;
+  if(navigator.vibrate){try{navigator.vibrate(landing?[12,30,18]:6)}catch(_){}}
+  if(!tickCtx)return;
+  if(tickCtx.state!=='running'){try{tickCtx.resume()}catch(_){} }
+  try{var t=tickCtx.currentTime+0.01;
     if(landing){
-      /* 轻落位：低频纸面闷响+一层薄沙，像书轻轻放回桌面 */
-      paperNoise(t,0.20,0.11,420,240,0.7,0.035);
-      paperNoise(t+0.015,0.14,0.035,1800,1100,0.6,0.04);
+      paperNoise(t,0.22,0.42,420,240,0.7,0.03);
+      paperNoise(t+0.015,0.16,0.16,1800,1100,0.6,0.035);
     }else{
-      /* 过一本：书页擦过封面的柔和沙沙，起落都软 */
-      paperNoise(t,0.13,0.055,1500+Math.random()*500,2600+Math.random()*700,0.55,0.045);
-      paperNoise(t+0.03,0.09,0.022,3200,2100,0.5,0.035);
+      paperNoise(t,0.18,0.30,900+Math.random()*400,2400+Math.random()*600,0.45,0.05);
+      paperNoise(t+0.04,0.13,0.14,3400,1900,0.5,0.04);
+      paperNoise(t+0.01,0.20,0.10,320,520,0.8,0.06);
     }
   }catch(_){}}
 function checkSlotTick(){
