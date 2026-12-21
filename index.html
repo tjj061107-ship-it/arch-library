@@ -474,7 +474,7 @@ function slotTargetFor(i,n){return -i}
    免得 31 本封面+309 张图库图全解码常驻挤爆纹理、进门就卡 */
 var COVER_DECODE_CAP=isTouchMobile?15:27,PRELOAD_RESIDENT_CAP=18,COVER_PLACEHOLDER='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==';
 /* 103本滑动加载优化：远程封面先用CDN小图(small_jpg约10KB,原newsletter约112KB)，
-   落位后正面±1再无闪换清晰图；按滑动方向预判提前预载前方6本 */
+   邻本阶段就提前换清晰图，中心直接清楚；按滑动方向预判提前预载 */
 function coverThumb(u){if(!u||typeof u!=='string')return u;
   if(u.indexOf('images.adsttc.com')>=0)return u.replace(/\/(newsletter|medium_jpg|large_jpg)\//,'/small_jpg/');
   if(u.indexOf('dezeen.com')>=0)return u.replace(/-600x397(?=\.)/,'-411x274');
@@ -495,6 +495,7 @@ function frontWindowCases(offsets){var list=state.list,n=list.length,out=[];if(!
   offsets.forEach(function(off){var c=list[((f+off)%n+n)%n];if(c&&out.indexOf(c)<0)out.push(c)});return out}
 function preloadAllBooks(){/* 进门：只正面 ±2，其余封面连 src 都不挂 */
   frontWindowCases([0,1,-1,2,-2,3,-3,4,-4,5,-5,6,-6,7,-7,8]).forEach(function(c){decodeCover(bookEls[c.slug])});
+  upgradeNearCovers(state.frontIdx>=0?state.frontIdx:0);
   scheduleWarmCache(300)}
 var warmTimer=0,warmGen=0,firstScreenStable=false;
 function scheduleWarmCache(delayMs){clearTimeout(warmTimer);warmGen++;
@@ -551,16 +552,21 @@ var suppressClick=false;
 var decodedCoverOrder=[];
 function ensureCoverSrc(rec,prio){if(!rec||!rec.img)return;
   if(prio&&rec.img.fetchPriority!==prio)try{rec.img.fetchPriority=prio}catch(_){}
-  if(rec._srcSet)return;rec._srcSet=1;rec.img.src=coverThumb(rec.c.cover)}
+  if(rec._srcSet)return;rec._srcSet=1;rec.img.src=rec._hiReady&&rec._hiUrl?rec._hiUrl:coverThumb(rec.c.cover)}
 /* 封面清晰度：首屏用 900px 封面快速出画，图库加载完后正面±2 无闪换原图 */
 function upgradeCover(rec){if(!rec||rec._hi)return;
   var hi=null;
   if(rec.c.coverIdx!=null){if(!imgsLoaded)return;hi=__IMGS[rec.c.coverIdx]}
   else hi=coverHi(rec.c.cover);
   if(!hi||hi===coverThumb(rec.c.cover)){rec._hi=1;return}
-  rec._hi=1;var im=new Image();im.decoding='async';try{im.fetchPriority='high'}catch(_){}im.src=hi;
-  var swap=function(){if(rec._srcSet)rec.img.src=hi};
-  if(im.decode)im.decode().then(swap).catch(swap);else swap()}
+  rec._hi=1;rec._hiUrl=hi;ensureCoverSrc(rec,'high');
+  var im=new Image();im.decoding='async';try{im.fetchPriority='high'}catch(_){}im.src=hi;
+  var swap=function(){rec._hiReady=1;if(rec._srcSet&&rec.img.src!==hi)rec.img.src=hi};
+  if(im.decode)im.decode().then(swap).catch(function(){rec._hi=0});else swap()}
+function upgradeNearCovers(frontIdx){var list=state.list,n=list.length;if(!n)return;
+  var reach=isTouchMobile?3:4,offs=[0];
+  for(var k=1;k<=reach;k++){offs.push(slideDir*k);offs.push(-slideDir*k)}
+  offs.forEach(function(off){var it=list[((frontIdx+off)%n+n)%n];if(it)upgradeCover(bookEls[it.slug])})}
 function coverDistFromFront(rec){var list=state.list,n=list.length,i=list.indexOf(rec.c);if(i<0||!n)return 999;
   var f=state.frontIdx>=0?state.frontIdx:0,d=Math.abs(i-f);if(n>7)d=Math.min(d,n-d);return d}
 function enforceCoverCap(){while(decodedCoverOrder.length>COVER_DECODE_CAP){
@@ -648,6 +654,7 @@ function showFrontCaption(){var c=state.list[state.frontIdx]||state.list[0];if(c
 var rotVelEst=0,lastRotT=0;
 function preloadAhead(frontIdx,force){var list=state.list,n=list.length;if(!n)return;
   var now=performance.now();if(!force&&now-dirPreloadAt<28)return;dirPreloadAt=now;
+  upgradeNearCovers(frontIdx); /* 滑动途中邻本就换清晰图，不等落位到中心 */
   /* 速度自适应：滑得越快，沿方向预载越远（快甩可达前方 30+ 本小图） */
   var speed=Math.max(Math.abs(state.vel||0),Math.abs(rotVelEst));
   var ahead=(isTouchMobile?9:12)+Math.min(26,Math.ceil(speed*7)),behind=5,offs=[0];
@@ -713,7 +720,7 @@ function layout(){
   else if(state.dragging||state.spring)preloadAhead(frontIdx,false);
   if(preloadFront>=0&&!state.dragging&&!state.spring){var idx=preloadFront;preloadFront=-1;
     preloadAhead(idx,true);
-    [0,1,-1].forEach(function(off){var it=list[((idx+off)%n+n)%n];if(it)upgradeCover(bookEls[it.slug])});
+    [0,1,-1,2,-2,3,-3,4,-4].forEach(function(off){var it=list[((idx+off)%n+n)%n];if(it)upgradeCover(bookEls[it.slug])});
     scheduleWarmCache(500)}
 }
 /* 轨道单弹簧：松手/步进/槽位一条弹簧连续落位，速度可中断 */
@@ -1023,7 +1030,7 @@ $('#lb').addEventListener('click',function(e){if(e.target.id==='lb'||e.target.cl
  document.querySelectorAll('#filters .chip').forEach(function(ch){var n=ch.dataset.type?CASES.filter(function(c){return c.type===ch.dataset.type}).length:CASES.length;var el=ch.querySelector('.n');if(el)el.textContent=n});
  var md=document.querySelector('meta[name="description"]');if(md)md.content=CASES.length+' 本建筑与室内改造案例精读：定位、空间、材质颜色、细节节点、可迁移手法，附参考图与户型图。'})();
 layout();renderChips();preloadAllBooks();
-window.__upgradeFront=function(){var idx=state.frontIdx>=0?state.frontIdx:0;[0,1,-1,2,-2].forEach(function(off){var it=state.list[((idx+off)%state.list.length+state.list.length)%state.list.length];if(it)upgradeCover(bookEls[it.slug])})};
+window.__upgradeFront=function(){var idx=state.frontIdx>=0?state.frontIdx:0;[0,1,-1,2,-2,3,-3,4,-4].forEach(function(off){var it=state.list[((idx+off)%state.list.length+state.list.length)%state.list.length];if(it)upgradeCover(bookEls[it.slug])})};
 if(!isTouchMobile)loadImgsIdle();/* 手机端图库开书时再加载，避免 41MB 脚本解析抢滑动帧 */
 </script>
 </body>
