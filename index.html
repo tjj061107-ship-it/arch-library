@@ -395,6 +395,134 @@ figure.card:focus-visible{transform:translateY(-4px)}
 .capsule-foot{position:relative;z-index:3;display:flex;align-items:center;justify-content:space-between;padding:9px 14px 7px;border-top:1px solid rgba(255,255,255,.1);font-size:12px;color:var(--dim)}
 .capsule-foot .done{height:34px;padding:0 18px;border-radius:999px;background:#faf6ea;color:#101210;font-weight:500}
 @media(max-width:767px){.capsule-panel{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));width:auto;max-height:72vh}.capsule-scroll{max-height:52vh}.suggest{max-height:46vh}}
+
+/* ===== 详情页重构 2026-12-21：ArchDaily信息表 + Behance章节叙事 + Pinterest大图/相关 ===== */
+.detail{max-width:none;padding:0 0 calc(96px + env(safe-area-inset-bottom,0px))}
+.d-progress{position:fixed;top:0;left:0;height:2px;width:0;background:linear-gradient(90deg,var(--accent),var(--khaki));z-index:95;pointer-events:none}
+.d-backbar{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));left:16px;z-index:90;display:flex;gap:8px}
+.d-backbar .backbtn{height:42px;padding:0 16px;font-size:13.5px;letter-spacing:.06em}
+.d-hero2{position:relative;height:min(84svh,880px);min-height:520px;overflow:hidden;background:#0b0c0b}
+.d-hero2>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 38%}
+.d-hero2::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(6,7,7,.52),rgba(6,7,7,0) 26%,rgba(6,7,7,0) 42%,rgba(6,7,7,.38) 68%,rgba(6,7,7,.92) 100%),linear-gradient(90deg,rgba(6,7,7,.55),rgba(6,7,7,0) 55%)}
+.d-hero2 .cap{position:absolute;right:20px;bottom:16px;z-index:2;max-width:min(420px,60vw);text-align:right;font-size:11.5px;line-height:1.7;color:rgba(244,240,228,.72)}
+.d-hero-in{position:absolute;left:0;right:0;bottom:0;z-index:2}
+.d-wrap{max-width:1180px;margin:0 auto;padding:0 32px}
+.d-hero-in .d-wrap{padding-bottom:56px}
+.d-eyebrow{display:flex;align-items:center;gap:14px;font-size:11.5px;letter-spacing:.34em;color:var(--khaki);text-transform:uppercase}
+.d-eyebrow::before{content:"";width:44px;height:1px;background:var(--accent)}
+.d-hero2 h2{margin-top:16px;font-family:var(--serif);font-weight:600;font-size:clamp(2rem,4.6vw,3.9rem);line-height:1.28;letter-spacing:.04em;max-width:920px;text-wrap:balance;text-shadow:0 4px 34px rgba(0,0,0,.55)}
+.d-hero-meta{margin-top:16px;font-size:14px;letter-spacing:.18em;line-height:1.9;color:rgba(244,240,228,.88)}
+.d-hero-stats{margin-top:10px;display:flex;flex-wrap:wrap;gap:8px}
+.d-hero-stats span{font-size:12px;letter-spacing:.1em;color:rgba(244,240,228,.92);border:1px solid rgba(244,240,228,.34);border-radius:999px;padding:5px 12px;background:rgba(10,11,10,.38);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.d-hero-stats b{color:var(--khaki);font-weight:600}
+.d-info{position:relative;z-index:3;margin-top:-40px;border-radius:20px;padding:22px 26px 18px}
+.d-info-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px 28px}
+.d-info .cell{min-width:0}
+.d-info .k{font-size:10.5px;letter-spacing:.32em;color:var(--khaki);margin-bottom:6px}
+.d-info .v{font-size:15px;line-height:1.65;color:var(--ink);overflow-wrap:anywhere}
+.d-info .dots{display:flex;gap:5px;margin-top:7px}
+.d-info .dots i{width:14px;height:14px;border-radius:50%;border:1px solid rgba(255,255,255,.35);display:block}
+.d-actions{margin-top:18px;padding-top:16px;border-top:1px solid rgba(244,240,228,.14);display:flex;flex-wrap:wrap;gap:8px}
+.d-actions a,.d-actions .jump{display:inline-flex;align-items:center;min-height:38px;padding:0 16px;border-radius:999px;font-size:13.5px;color:var(--ink);text-decoration:none}
+.d-actions .jump{border:1px solid rgba(217,106,68,.7);color:#f0a98c;background:rgba(217,106,68,.10)}
+.d-actions .jump.ghost{border-color:rgba(244,240,228,.28);color:rgba(244,240,228,.88);background:transparent}
+.d-body{padding-top:18px}
+section.blk{display:grid;grid-template-columns:210px 1fr;gap:36px;padding:52px 0;border-top:1px solid var(--line)}
+section.blk:first-child{border-top:0}
+section.blk .lab{position:sticky;top:84px;align-self:start;font-size:12px;letter-spacing:.3em;color:var(--khaki);line-height:1.9}
+section.blk .lab .n{display:block;font-family:var(--serif);font-style:italic;font-size:44px;line-height:1;letter-spacing:0;color:rgba(222,201,160,.42);margin-bottom:12px}
+section.blk .lab .en{display:block;margin-top:8px;font-size:10px;letter-spacing:.26em;color:var(--faint);text-transform:uppercase}
+section.blk .txt{font-size:16px;line-height:2.05;color:rgba(243,238,227,.94);white-space:pre-line;max-width:760px}
+section.blk.lead .txt{font-family:var(--serif);font-size:1.32rem;font-weight:500;line-height:2.15;letter-spacing:.04em;color:#faf6ea;max-width:800px}
+section.blk.verdict .txt{font-family:var(--serif);font-size:1.14rem;line-height:2.1;color:#faf6ea;border-left:2px solid var(--accent);padding:6px 0 6px 24px;background:linear-gradient(90deg,rgba(217,106,68,.10),rgba(217,106,68,0) 62%)}
+.d-feature{margin:8px 0 4px;border-radius:16px;overflow:hidden;position:relative;cursor:zoom-in;border:1px solid var(--line)}
+.d-feature img{width:100%;max-height:76vh;object-fit:cover}
+.d-feature figcaption{position:absolute;left:0;right:0;bottom:0;padding:44px 24px 16px;font-size:12.5px;line-height:1.7;color:rgba(255,255,255,.9);background:linear-gradient(transparent,rgba(0,0,0,.66))}
+.d-feature figcaption .k{color:var(--khaki);letter-spacing:.24em;font-size:11px;margin-right:12px}
+.d-palette{margin:4px 0 10px}
+.d-pal-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.d-pal{border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--surface)}
+.d-pal i{display:block;height:88px}
+.d-pal .tx{padding:12px 14px 13px}
+.d-pal .nm{font-size:14.5px;color:var(--ink)}
+.d-pal .ro{margin-top:3px;font-size:12px;line-height:1.6;color:var(--dim)}
+.d-pal .hx{margin-top:6px;font-size:11px;letter-spacing:.14em;color:var(--faint);text-transform:uppercase}
+.d-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.d-chips .grp{flex:none;font-size:11px;letter-spacing:.28em;color:var(--khaki);padding:8px 2px 0 0}
+.d-chips span.chipx{font-size:13px;color:rgba(244,240,228,.9);border:1px solid rgba(244,240,228,.22);border-radius:999px;padding:7px 13px;background:rgba(255,255,255,.03)}
+.d-galhead{margin-top:72px;padding-top:44px;border-top:1px solid var(--line);display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.d-galhead h3,.d-relhead h3{font-family:var(--serif);font-size:30px;font-weight:600;letter-spacing:.05em}
+.d-galhead .sub,.d-relhead .sub{margin-top:8px;color:var(--faint);font-size:13px;line-height:1.8}
+.d-galnav{display:flex;flex-wrap:wrap;gap:8px}
+.d-galnav button{min-height:36px;padding:0 14px;border-radius:999px;border:1px solid rgba(244,240,228,.26);font-size:13px;color:rgba(244,240,228,.9)}
+.d-galnav button b{color:var(--khaki);font-weight:600;margin-left:5px}
+.d-galnav button.plan-nav{border-color:rgba(217,106,68,.7);color:#f0a98c}
+.d-group{margin-top:46px;scroll-margin-top:76px}
+.d-group-head{display:flex;align-items:baseline;gap:14px;margin-bottom:18px}
+.d-group-head h4{font-family:var(--serif);font-size:21px;font-weight:600;letter-spacing:.06em}
+.d-group-head .cnt{font-size:12px;letter-spacing:.18em;color:var(--khaki)}
+.d-group-head .rule{flex:1;height:1px;background:var(--line)}
+.d-group-head .note{font-size:12.5px;color:var(--faint)}
+.d-masonry{columns:3;column-gap:14px}
+.d-masonry figure.card{break-inside:avoid;margin:0 0 14px}
+.d-masonry figure.card img{aspect-ratio:auto;height:auto}
+.grid.plans{grid-template-columns:repeat(2,1fr);gap:16px}
+.grid.plans figure.card img{aspect-ratio:4/3;object-fit:contain;background:#e9e6dd;padding:6px}
+figure.card{border-radius:12px}
+figure.card img{transition:transform .8s cubic-bezier(.22,1,.36,1)}
+@media(hover:hover) and (pointer:fine){figure.card:hover img{transform:scale(1.035)}}
+.d-relhead{margin-top:80px;padding-top:44px;border-top:1px solid var(--line)}
+.related{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:24px}
+.rel{width:auto;border-radius:14px;text-align:left}
+.rel img{aspect-ratio:4/4.6;object-fit:cover;width:100%}
+.rel .tx{display:block;padding:14px 15px 15px}
+.rel .tt{display:block;font-family:var(--serif);font-size:15px;line-height:1.55;color:var(--ink)}
+.rel small{display:block;margin-top:6px;color:var(--faint);font-size:12px;line-height:1.7}
+.rel .why{display:inline-block;margin-top:9px;font-size:11px;letter-spacing:.08em;color:var(--khaki);border:1px solid rgba(222,201,160,.42);border-radius:999px;padding:3px 9px}
+.d-sources{margin-top:72px;padding:36px 0 8px;border-top:1px solid var(--line);display:grid;grid-template-columns:210px 1fr;gap:36px}
+.d-sources .k{font-size:12px;letter-spacing:.3em;color:var(--khaki)}
+.d-sources .k .en{display:block;margin-top:8px;font-size:10px;letter-spacing:.26em;color:var(--faint);text-transform:uppercase}
+.d-sources a{display:flex;justify-content:space-between;gap:16px;padding:13px 2px;border-bottom:1px solid rgba(244,240,228,.10);color:var(--ink);text-decoration:none;font-size:14.5px}
+.d-sources a span:last-child{color:var(--denim)}
+.d-sources .credit{margin-top:16px;font-size:12.5px;line-height:1.9;color:var(--faint)}
+.d-foot{max-width:none;margin:44px 0 0;padding:26px 0 0;border-top:1px solid var(--line)}
+.d-endback{margin-top:40px;display:flex;justify-content:center}
+.rv{opacity:0;transform:translateY(26px);transition:opacity .9s cubic-bezier(.22,1,.36,1),transform .9s cubic-bezier(.22,1,.36,1)}
+.rv.in{opacity:1;transform:none}
+@media(max-width:1023px){.d-masonry{columns:2}.d-pal-grid{grid-template-columns:repeat(2,1fr)}.related{grid-template-columns:repeat(2,1fr)}section.blk{grid-template-columns:160px 1fr;gap:26px}.d-sources{grid-template-columns:160px 1fr;gap:26px}}
+@media(max-width:767px){
+ .detail{padding:0 0 calc(72px + env(safe-area-inset-bottom,0px))}
+ .d-wrap{padding:0 18px}
+ .d-hero2{height:72svh;min-height:480px}
+ .d-hero-in .d-wrap{padding-bottom:74px}
+ .d-hero2 h2{font-size:1.72rem;line-height:1.4}
+ .d-hero-meta{font-size:12.5px;letter-spacing:.1em}
+ .d-hero2 .cap{display:none}
+ .d-info{margin-top:-52px;padding:18px 18px 14px;border-radius:18px}
+ .d-info-grid{grid-template-columns:1fr 1fr;gap:15px 18px}
+ .d-info .v{font-size:14px}
+ section.blk{display:block;padding:36px 0}
+ section.blk .lab{position:static;margin-bottom:14px}
+ section.blk .lab .n{display:inline;font-size:24px;margin:0 12px 0 0}
+ section.blk .lab .en{display:inline;margin:0 0 0 12px}
+ section.blk .txt{font-size:15px;line-height:1.98}
+ section.blk.lead .txt{font-size:1.12rem;line-height:2.05}
+ section.blk.verdict .txt{font-size:1.02rem;padding-left:16px}
+ .d-feature{border-radius:12px}.d-feature img{max-height:62vh}
+ .d-pal i{height:62px}
+ .d-galhead{margin-top:52px;padding-top:34px}
+ .d-galhead h3,.d-relhead h3{font-size:24px}
+ .d-masonry{columns:2;column-gap:9px}.d-masonry figure.card{margin-bottom:9px}
+ .grid.plans{grid-template-columns:1fr;gap:12px}
+ .d-group{margin-top:36px}
+ .d-relhead{margin-top:56px;padding-top:34px}
+ .related{gap:11px}.rel .tx{padding:11px 12px 12px}.rel .tt{font-size:13.5px}
+ .d-sources{display:block;margin-top:52px;padding-top:30px}
+ .d-sources .k{margin-bottom:10px}
+ .d-backbar{left:12px}
+}
+@media(prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}figure.card img{transition:none}}
+
 </style>
 </head>
 <body>
@@ -1020,39 +1148,85 @@ searchGlass.addEventListener('pointermove',function(e){var r=searchGlass.getBoun
   searchGlass.style.setProperty('--mx',(((e.clientX-r.left)/r.width)*100).toFixed(1)+'%');
   searchGlass.style.setProperty('--my',(((e.clientY-r.top)/r.height)*100).toFixed(1)+'%')});
 /* 详情 */
-var SECTIONS=[['案例定位','positioning'],['空间设计','spaceDesign'],['材质与颜色搭配','materialColor'],['细节节点','details'],['可迁移手法','transferable'],['不学什么','notLearn'],['对照「克制的材料，放肆的光」','verdict']];
+var SECTIONS=[['案例定位','positioning','Positioning'],['空间设计','spaceDesign','Space'],['材质与颜色搭配','materialColor','Material & Colour'],['细节节点','details','Details'],['可迁移手法','transferable','Takeaways'],['不学什么','notLearn','Avoid'],['对照「克制的材料，放肆的光」','verdict','Verdict']];
+var detailIO=null;
 function renderDetail(c){
   var plans=c.gallery.filter(function(g){return g.kind==='户型图'});
-  var others=c.gallery.filter(function(g){return g.kind!=='户型图'});
+  var drawings=c.gallery.filter(function(g){return g.kind==='图纸'||g.kind==='剖面图'});
+  function byKind(k){return c.gallery.filter(function(g){return g.kind===k})}
+  var groups=[['外观','gal-exterior',byKind('外观'),''],['室内','gal-interior',byKind('室内'),''],['户型图','plans',plans,'来源附带平面图全部带入 · 点击放大看标注'],['细节','gal-detail',byKind('细节'),''],['图纸','gal-drawings',drawings,'剖面 / 立面 / 分析图']].filter(function(g){return g[2].length});
   function card(g,plan){var idx=c.gallery.indexOf(g);
     return '<figure class="card'+(plan?' plan':'')+'" data-lb="'+idx+'" tabindex="0" role="button" aria-label="放大查看：'+esc(g.caption)+'"><img loading="lazy" decoding="async" src="'+imgSrc(g)+'" alt="'+esc(g.caption)+'">'+
       '<figcaption><span class="k">'+esc(g.kind)+'</span>'+esc(g.caption)+(g.credit?'<br><span style="color:var(--faint)">'+esc(g.credit)+'</span>':'')+'</figcaption></figure>'}
-  var rel=CASES.filter(function(x){return x.type===c.type&&x.slug!==c.slug}).slice(0,4);
+  function feature(g){if(!g)return '';var idx=c.gallery.indexOf(g);
+    return '<figure class="d-feature rv" data-lb="'+idx+'" tabindex="0" role="button" aria-label="放大查看：'+esc(g.caption)+'"><img loading="lazy" decoding="async" src="'+imgSrc(g)+'" alt="'+esc(g.caption)+'"><figcaption><span class="k">'+esc(g.kind)+'</span>'+esc(g.caption)+(g.credit?' · '+esc(g.credit):'')+'</figcaption></figure>'}
+  var feats=c.gallery.filter(function(g,i){return i>0&&(g.kind==='外观'||g.kind==='室内'||g.kind==='细节')});
+  var paletteCard='<div class="d-palette rv"><div class="d-pal-grid">'+c.palette.map(function(p){
+      return '<div class="d-pal"><i style="background:'+esc(p.hex)+'"></i><div class="tx"><div class="nm">'+esc(p.name)+'</div><div class="ro">'+esc(p.role)+'</div><div class="hx">'+esc(p.hex)+'</div></div></div>'}).join('')+'</div>'+
+    '<div class="d-chips"><span class="grp">材质</span>'+c.materials.map(function(m){return '<span class="chipx">'+esc(m)+'</span>'}).join('')+'</div>'+
+    '<div class="d-chips"><span class="grp">颜色</span>'+c.colors.map(function(m){return '<span class="chipx">'+esc(m)+'</span>'}).join('')+'</div></div>';
+  var rel=CASES.filter(function(x){return x.slug!==c.slug}).map(function(x,i){
+      var sm=x.materials.filter(function(m){return c.materials.indexOf(m)>=0});
+      var sc=x.colors.filter(function(m){return c.colors.indexOf(m)>=0});
+      var score=(x.type===c.type?2:0)+sm.length*2+sc.length;
+      return {x:x,i:i,score:score,why:sm[0]?'同用 '+sm[0]:(sc[0]?'同为 '+sc[0]:(x.type===c.type?'同为'+x.type:''))};
+    }).sort(function(a,b){return b.score-a.score||a.i-b.i}).slice(0,4);
+  var hero=c.gallery[0]||{caption:c.title,kind:'',credit:''};
+  var infoCells=[['事务所',c.architect],['地点',c.location],['年份',c.year?c.year+' 年':''],['面积',c.area],['类型',c.type],['风格',c.style]].filter(function(x){return x[1]});
   $('#detail').innerHTML=
-   '<button class="backbtn glass" id="back" type="button">← 资料库</button>'+
-   '<div class="d-head"><div class="d-cover" data-detail-cover aria-hidden="true" style="background:'+esc((c.palette[0]&&c.palette[0].hex)||'#33404c')+'"><img src="'+c.cover+'" alt="" decoding="async" fetchpriority="high"></div>'+
-   '<div class="main"><p class="no">'+esc(c.type)+' · '+esc(c.style)+'</p><h2 data-detail-title>'+esc(c.title)+'</h2>'+
-   '<p class="d-meta">'+[c.architect,c.location,c.year?c.year+' 年':'',c.area].filter(Boolean).map(esc).join(' · ')+'</p>'+
-   '<div class="d-actions">'+(plans.length?'<button class="jump" id="jumpPlans" type="button">户型图 '+plans.length+' 张 ↓</button>':'')+
-   c.sources.map(function(s){return '<a class="glass-soft" href="'+esc(s.url)+'" target="_blank" rel="noreferrer">'+esc(s.label)+' ↗</a>'}).join('')+'</div></div></div>'+
-   '<figure class="d-hero"><img src="'+imgSrc(c.gallery[0])+'" alt="'+esc(c.gallery[0].caption)+'"><figcaption>'+esc(c.gallery[0].caption)+' · '+esc(c.imageCredit||'')+'</figcaption></figure>'+
-   '<div class="palette">'+c.palette.map(function(p){return '<span class="swatch"><i style="background:'+esc(p.hex)+'"></i>'+esc(p.name)+'·'+esc(p.role)+'</span>'}).join('')+'</div>'+
-   '<p class="tags">'+esc(c.materials.concat(c.colors).join(' / '))+'</p>'+
+   '<div class="d-progress" id="dProgress"></div>'+
+   '<div class="d-backbar"><button class="backbtn glass" id="back" type="button">← 资料库</button></div>'+
+   '<div class="d-hero2" data-detail-cover><img src="'+imgSrc(hero)+'" alt="'+esc(hero.caption)+'" decoding="async" fetchpriority="high">'+
+   '<div class="d-hero-in"><div class="d-wrap"><p class="d-eyebrow">'+esc(c.type)+' · '+esc(c.style)+'</p><h2 data-detail-title>'+esc(c.title)+'</h2>'+
+   '<p class="d-hero-meta">'+[c.architect,c.location,c.year?c.year+' 年':'',c.area].filter(Boolean).map(esc).join(' · ')+'</p>'+
+   '<div class="d-hero-stats"><span>图集 <b>'+c.gallery.length+'</b> 张</span>'+(plans.length?'<span>户型图 <b>'+plans.length+'</b> 张</span>':'')+(drawings.length?'<span>图纸 <b>'+drawings.length+'</b> 张</span>':'')+'<span>精读 <b>07</b> 章</span></div>'+
+   '</div></div><p class="cap">'+esc(hero.caption)+((hero.credit||c.imageCredit)?'<br>'+esc(hero.credit||c.imageCredit):'')+'</p></div>'+
+   '<div class="d-wrap">'+
+   '<div class="d-info glass-soft rv"><div class="d-info-grid">'+infoCells.map(function(x){
+      return '<div class="cell"><div class="k">'+x[0]+'</div><div class="v">'+esc(x[1])+(x[0]==='风格'?'<span class="dots">'+c.palette.map(function(p){return '<i style="background:'+esc(p.hex)+'" title="'+esc(p.name)+'"></i>'}).join('')+'</span>':'')+'</div></div>'}).join('')+'</div>'+
+   '<div class="d-actions">'+(plans.length?'<button class="jump" data-jump="plans" type="button">户型图 '+plans.length+' 张 ↓</button>':'')+
+   '<button class="jump ghost" data-jump="gallery" type="button">图集 ↓</button><button class="jump ghost" data-jump="related" type="button">接着看 ↓</button>'+
+   c.sources.map(function(s){return '<a class="glass-soft" href="'+esc(s.url)+'" target="_blank" rel="noreferrer">'+esc(s.label)+' ↗</a>'}).join('')+'</div></div>'+
+   '<div class="d-body">'+
    SECTIONS.filter(function(s){return c[s[1]]}).map(function(s,i){
-     return '<section class="blk'+(i===0?' lead':'')+'"><div class="lab"><span class="n">0'+(i+1)+'</span>'+s[0]+'</div><div class="txt">'+esc(c[s[1]])+'</div></section>'}).join('')+
-   (plans.length?'<h3 class="gal-title" id="plans">户型图</h3><p class="gal-sub">来源附带的平面图全部带入，单独成类 · 点击放大看标注</p><div class="grid plans">'+plans.map(function(g){return card(g,true)}).join('')+'</div>':'')+
-   '<h3 class="gal-title">参考图集</h3><p class="gal-sub">外观 / 室内 / 图纸 / 细节 · 点击放大</p><div class="grid">'+others.map(function(g){return card(g,false)}).join('')+'</div>'+
-   '<div class="sources">来源<br>'+c.sources.map(function(s){return '<a href="'+esc(s.url)+'" target="_blank" rel="noopener">'+esc(s.label)+' ↗</a>'}).join('<br>')+'</div>'+
-   '<h3 class="gal-title">接着看</h3><div class="related">'+rel.map(function(r){
-     return '<button class="rel" type="button" data-open="'+r.slug+'"><img loading="lazy" data-cover src="'+r.cover+'" alt=""><span data-related-title>'+esc(r.title)+'<br><small>'+esc(r.architect)+' · '+esc(r.year)+'</small></span></button>'}).join('')+'</div>'+
-   '<footer><span>建筑设计资料库 · '+CASES.length+' 本案例精读</span><span>图片版权归原摄影师与来源站所有</span></footer>';
+     var insert=i===1?feature(feats[0]):(i===2?paletteCard:(i===3?feature(feats[1]||feats[0]):''));
+     return '<section class="blk rv'+(i===0?' lead':'')+(s[1]==='verdict'?' verdict':'')+'"><div class="lab"><span class="n">0'+(i+1)+'</span>'+s[0]+'<span class="en">'+s[2]+'</span></div><div class="txt">'+esc(c[s[1]])+'</div></section>'+insert}).join('')+
+   '</div>'+
+   '<div class="d-galhead rv" id="gallery"><div><h3>图集</h3><p class="sub">外观 / 室内 / 户型图 / 细节分组 · 共 '+c.gallery.length+' 张，点击放大</p></div>'+
+   '<div class="d-galnav">'+groups.map(function(g){return '<button type="button" data-jump="'+g[1]+'"'+(g[0]==='户型图'?' class="plan-nav"':'')+'>'+g[0]+'<b>'+g[2].length+'</b></button>'}).join('')+'</div></div>'+
+   groups.map(function(g){
+     var isPlan=g[0]==='户型图'||g[0]==='图纸';
+     return '<div class="d-group rv" id="'+g[1]+'"><div class="d-group-head"><h4>'+g[0]+'</h4><span class="cnt">'+g[2].length+' 张</span><span class="rule"></span>'+(g[3]?'<span class="note">'+g[3]+'</span>':'')+'</div>'+
+     (isPlan?'<div class="grid plans">'+g[2].map(function(x){return card(x,true)}).join('')+'</div>'
+            :'<div class="d-masonry">'+g[2].map(function(x){return card(x,false)}).join('')+'</div>')+'</div>'}).join('')+
+   '<div class="d-relhead rv" id="related"><h3>接着看</h3><p class="sub">按同类型与共享材质 / 颜色推荐</p></div>'+
+   '<div class="related rv">'+rel.map(function(r){
+     return '<button class="rel" type="button" data-open="'+r.x.slug+'"><img loading="lazy" data-cover src="'+r.x.cover+'" alt=""><span class="tx"><span class="tt" data-related-title>'+esc(r.x.title)+'</span><small>'+esc(r.x.architect)+' · '+esc(r.x.year)+' · '+esc(r.x.location)+'</small>'+(r.why?'<span class="why">'+esc(r.why)+'</span>':'')+'</span></button>'}).join('')+'</div>'+
+   '<div class="d-sources rv" id="sources"><div class="k">来源<span class="en">Sources</span></div><div>'+
+   c.sources.map(function(s){return '<a href="'+esc(s.url)+'" target="_blank" rel="noopener"><span>'+esc(s.label)+'</span><span>打开原文 ↗</span></a>'}).join('')+
+   '<p class="credit">'+(c.imageCredit?'图片：'+esc(c.imageCredit)+'。':'')+'图片版权归原摄影师与来源站所有，本库仅作学习精读。</p></div></div>'+
+   '<div class="d-endback"><button class="backbtn glass" id="back2" type="button">← 返回资料库</button></div>'+
+   '<footer class="d-foot"><span>建筑设计资料库 · '+CASES.length+' 本案例精读</span><span>克制的材料 · 放肆的光</span></footer>'+
+   '</div>';
   $('#back').addEventListener('click',closeCase);
-  var jp=$('#jumpPlans');if(jp)jp.addEventListener('click',function(){$('#plans').scrollIntoView({behavior:reduced?'auto':'smooth'})});
+  var b2=$('#back2');if(b2)b2.addEventListener('click',closeCase);
+  document.querySelectorAll('[data-jump]').forEach(function(el){el.addEventListener('click',function(){
+    var t=document.getElementById(el.dataset.jump);if(t)t.scrollIntoView({behavior:reduced?'auto':'smooth'})})});
   document.querySelectorAll('[data-lb]').forEach(function(el){el.addEventListener('click',function(){openLB(c,+el.dataset.lb)});el.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();openLB(c,+el.dataset.lb)}})});
   document.querySelectorAll('[data-open]').forEach(function(el){el.addEventListener('click',function(){
     var nc=CASES.find(function(x){return x.slug===el.dataset.open});
     openCase(nc,el.querySelector('[data-cover]'))})});
+  if(detailIO)detailIO.disconnect();
+  var rvs=document.querySelectorAll('#detail .rv');
+  if(reduced||!window.IntersectionObserver){rvs.forEach(function(el){el.classList.add('in')})}
+  else{detailIO=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');detailIO.unobserve(e.target)}})},{rootMargin:'0px 0px -6% 0px',threshold:.04});
+    rvs.forEach(function(el){detailIO.observe(el)})}
+  updateDetailProgress();
 }
+function updateDetailProgress(){var bar=document.getElementById('dProgress');if(!bar)return;
+  var h=document.documentElement,max=h.scrollHeight-innerHeight;
+  bar.style.width=(max>0?clamp(scrollY/max,0,1)*100:0)+'%'}
+addEventListener('scroll',function(){if(state.open)updateDetailProgress()},{passive:true});
 /* 开合书：View Transitions 共享元素，飞行前藏整书只留封面，归位无框无双影 */
 var namedCover=null,namedTitle=null,flightHidden=null,savedScroll=0;
 function nameCover(el){if(el){el.style.setProperty('view-transition-name','book-cover');namedCover=el}}
