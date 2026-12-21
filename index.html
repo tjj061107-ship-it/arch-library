@@ -441,6 +441,7 @@ figure.card:focus-visible{transform:translateY(-4px)}
         <button class="chip glass-pill" type="button" data-type="室内改造" aria-pressed="false"><span class="lens"></span><span class="t">室内改造 <span class="n">15</span></span></button>
         <span class="filterwrap" id="matWrap"></span>
         <span class="filterwrap" id="colWrap"></span>
+        <span class="filterwrap" id="areaWrap"></span>
       </div>
     </div>
     <div class="chipsrow" id="chipsrow" aria-label="已选筛选条件"></div>
@@ -478,7 +479,7 @@ var finePointer=matchMedia('(hover: hover) and (pointer: fine)').matches;
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(m){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]})}
 function planCount(c){return c.gallery.filter(function(g){return g.kind==='户型图'}).length}
 var stage=$('#stage'),caption=$('#caption');
-var state={type:'',mat:[],col:[],q:'',list:CASES.slice(),rot:0,vel:0,tilt:0,tiltVel:0,dragging:false,hover:null,frontIdx:-1,open:null,spring:null};
+var state={type:'',mat:[],col:[],area:[],q:'',list:CASES.slice(),rot:0,vel:0,tilt:0,tiltVel:0,dragging:false,hover:null,frontIdx:-1,open:null,spring:null};
 /* 手机端滑动反馈：无音效、无开关（Jim 2026-12-21：音效吵，删）；仅安卓极轻震动，
    iPhone Safari 无网页震动，靠落位沉降的视觉反馈。桌面同样无声。 */
 var isTouchMobile=matchMedia('(hover: none) and (pointer: coarse)').matches;
@@ -871,19 +872,23 @@ var COL_SUBS={'白色系':[['纯白·白色',/纯白|白色/],['米白·骨白',
 '米色·大地':[['米色·石材米',/米|洞石米/],['沙色·土黄',/沙色|土黄|夯土黄|赭黄/],['暖金·铜色',/金|铜/]],
 '金属银':[['不锈钢银·铝银',/不锈钢银|铝银|银灰/],['钢灰',/钢灰/]],
 '彩色点缀':[['彩色·粉彩',/彩色|粉彩|碎色/]]};
+var AREA_RANGES=[['≤50㎡',0,50],['51–90㎡',50,90],['91–150㎡',90,150],['151–250㎡',150,250],['251–400㎡',250,400],['401–800㎡',400,800],['>800㎡',800,Infinity],['未标注',null,null]];
+var AREA_GROUPS=AREA_RANGES.map(function(r){return[r[0],/$^/]}),AREA_SUBS={};
+function areaValue(c){var m=String(c.area||'').match(/([\d,]+(?:\.\d+)?)\s*㎡/);return m?parseFloat(m[1].replace(/,/g,'')):null}
+function areaLabel(c){var v=areaValue(c);if(v===null)return'未标注';for(var i=0;i<AREA_RANGES.length;i++){var r=AREA_RANGES[i];if(r[1]!==null&&v>r[1]&&v<=r[2]||r[1]===0&&v<=r[2])return r[0]}return'未标注'}
 function caseGroups(c,key,groups){var out=[];(c[key]||[]).forEach(function(v){groups.forEach(function(g){if(g[1].test(v)&&out.indexOf(g[0])<0)out.push(g[0])})});return out}
 function caseSubs(c,key,groups,subsMap){var out=[];(c[key]||[]).forEach(function(v){groups.forEach(function(g){if(!g[1].test(v))return;(subsMap[g[0]]||[]).forEach(function(sb){var id=g[0]+'/'+sb[0];if(sb[1].test(v)&&out.indexOf(id)<0)out.push(id)})})});return out}
 CASES.forEach(function(c){c._matGroups=caseGroups(c,'materials',MAT_GROUPS);c._colGroups=caseGroups(c,'colors',COL_GROUPS);
-  c._matSubs=caseSubs(c,'materials',MAT_GROUPS,MAT_SUBS);c._colSubs=caseSubs(c,'colors',COL_GROUPS,COL_SUBS)});
-function facetOptions(groupKey,subKey,groups,subsMap){
+  c._matSubs=caseSubs(c,'materials',MAT_GROUPS,MAT_SUBS);c._colSubs=caseSubs(c,'colors',COL_GROUPS,COL_SUBS);c._areaValue=areaValue(c);c._areaGroups=[areaLabel(c)];c._areaSubs=[]});
+function facetOptions(groupKey,subKey,groups,subsMap,preserveOrder){
   var gc={},sc={};CASES.forEach(function(c){(c[groupKey]||[]).forEach(function(v){gc[v]=(gc[v]||0)+1});(c[subKey]||[]).forEach(function(v){sc[v]=(sc[v]||0)+1})});
   return groups.map(function(g){return{value:g[0],count:gc[g[0]]||0,swatch:g[2]||'',
     subs:(subsMap[g[0]]||[]).map(function(sb){return{value:g[0]+'/'+sb[0],label:sb[0],count:sc[g[0]+'/'+sb[0]]||0}}).filter(function(o){return o.count>0}).sort(function(a,b){return b.count-a.count})}})
-    .filter(function(o){return o.count>0||o.subs.length}).sort(function(a,b){return b.count-a.count})}
+    .filter(function(o){return o.count>0||o.subs.length}).sort(function(a,b){return preserveOrder?0:b.count-a.count})}
 function matchFacet(c,tokens,groupKey,subKey){if(!tokens.length)return true;
   return tokens.some(function(t){return t.indexOf('g:')===0?c[groupKey].indexOf(t.slice(2))>=0:c[subKey].indexOf(t.slice(2))>=0})}
-function makeFilter(wrapId,label,groupKey,subKey,groups,subsMap,stateKey){
-  var wrap=$(wrapId),options=facetOptions(groupKey,subKey,groups,subsMap),expanded={};
+function makeFilter(wrapId,label,groupKey,subKey,groups,subsMap,stateKey,preserveOrder){
+  var wrap=$(wrapId),options=facetOptions(groupKey,subKey,groups,subsMap,preserveOrder),expanded={};
   wrap.innerHTML='<button type="button" class="glass-pill chip-select" aria-haspopup="dialog" aria-expanded="false" aria-label="按'+label+'筛选">'+
     '<span class="v">'+label+'</span><svg class="chev capsule-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></button>';
   var btn=wrap.querySelector('button'),panel=null,closeTimer=0;
@@ -936,11 +941,13 @@ function makeFilter(wrapId,label,groupKey,subKey,groups,subsMap,stateKey){
 }
 var matFilter=makeFilter('#matWrap','材质','_matGroups','_matSubs',MAT_GROUPS,MAT_SUBS,'mat');
 var colFilter=makeFilter('#colWrap','颜色','_colGroups','_colSubs',COL_GROUPS,COL_SUBS,'col');
+var areaFilter=makeFilter('#areaWrap','面积','_areaGroups','_areaSubs',AREA_GROUPS,AREA_SUBS,'area',true);
 function renderChips(){
   var chips=[];
   if(state.type)chips.push({label:state.type,clear:function(){state.type='';syncTypeChips()}});
   state.mat.forEach(function(t){chips.push({label:'材质 · '+t.slice(2).replace('/', ' › '),clear:function(){state.mat=state.mat.filter(function(x){return x!==t});matFilter.sync()}})});
   state.col.forEach(function(t){chips.push({label:'颜色 · '+t.slice(2).replace('/', ' › '),clear:function(){state.col=state.col.filter(function(x){return x!==t});colFilter.sync()}})});
+  state.area.forEach(function(t){chips.push({label:'面积 · '+t.slice(2),clear:function(){state.area=state.area.filter(function(x){return x!==t});areaFilter.sync()}})});
   if(state.q.trim())chips.push({label:'搜索 · '+state.q.trim(),clear:function(){state.q='';$('#q').value='';$('#qClear').classList.remove('show')}});
   var row=$('#chipsrow');row.classList.toggle('show',chips.length>0);
   row.innerHTML=chips.map(function(c,i){return '<button type="button" class="selchip" data-i="'+i+'" aria-label="取消筛选：'+esc(c.label)+'">'+esc(c.label)+' ✕</button>'}).join('')+
@@ -949,7 +956,7 @@ function renderChips(){
   var ca=$('#clearAll');if(ca)ca.addEventListener('click',clearFilters);
 }
 function syncTypeChips(){document.querySelectorAll('#filters .chip').forEach(function(x){var on=x.dataset.type===state.type;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)})}
-function clearFilters(){state.type='';state.mat=[];state.col=[];state.q='';$('#q').value='';$('#qClear').classList.remove('show');syncTypeChips();matFilter.sync();colFilter.sync();applyFilter()}
+function clearFilters(){state.type='';state.mat=[];state.col=[];state.area=[];state.q='';$('#q').value='';$('#qClear').classList.remove('show');syncTypeChips();matFilter.sync();colFilter.sync();areaFilter.sync();applyFilter()}
 $('#emptyClear').addEventListener('click',clearFilters);
 function applyFilter(){
   var q=state.q.trim().toLowerCase();
@@ -957,7 +964,8 @@ function applyFilter(){
     if(state.type&&c.type!==state.type)return false;
     if(!matchFacet(c,state.mat,'_matGroups','_matSubs'))return false;
     if(!matchFacet(c,state.col,'_colGroups','_colSubs'))return false;
-    if(q){var hay=(c.title+' '+c.architect+' '+c.location+' '+c.style+' '+c.materials.join(' ')+' '+c.colors.join(' ')+' '+c._matGroups.join(' ')+' '+c._colGroups.join(' ')+' '+c._matSubs.join(' ')+' '+c._colSubs.join(' ')+' '+c.positioning+' '+c.spaceDesign).toLowerCase();if(hay.indexOf(q)<0)return false}
+    if(!matchFacet(c,state.area,'_areaGroups','_areaSubs'))return false;
+    if(q){var hay=(c.title+' '+c.architect+' '+c.location+' '+c.style+' '+c.materials.join(' ')+' '+c.colors.join(' ')+' '+c._matGroups.join(' ')+' '+c._colGroups.join(' ')+' '+c._matSubs.join(' ')+' '+c._colSubs.join(' ')+' '+c.area+' '+c._areaGroups.join(' ')+' '+c.positioning+' '+c.spaceDesign).toLowerCase();if(hay.indexOf(q)<0)return false}
     return true});
   var n=state.list.length,inList={};
   state.list.forEach(function(c,i){inList[c.slug]=1;var r=bookEls[c.slug];r.slotTarget=slotTargetFor(i,n);
@@ -976,6 +984,7 @@ function sgIndex(){var idx=[],seen={};
     (c.style||'').split(/[·\/]/).forEach(function(x){x=x.trim();if(x.length>2)add('风格',x,0,{q:x})})});
   facetOptions('_matGroups','_matSubs',MAT_GROUPS,MAT_SUBS).forEach(function(o){o.subs.forEach(function(sb){add('材质',sb.label,sb.count,{facet:'mat',token:'s:'+sb.value})})});
   facetOptions('_colGroups','_colSubs',COL_GROUPS,COL_SUBS).forEach(function(o){o.subs.forEach(function(sb){add('颜色',sb.label,sb.count,{facet:'col',token:'s:'+sb.value})})});
+  facetOptions('_areaGroups','_areaSubs',AREA_GROUPS,AREA_SUBS,true).forEach(function(o){add('面积',o.value,o.count,{facet:'area',token:'g:'+o.value})});
   return idx}
 var SG_INDEX=sgIndex();
 function hideSuggest(){suggestEl.classList.remove('show');$('#q').setAttribute('aria-expanded','false');sgActive=-1}
@@ -991,7 +1000,7 @@ function showSuggest(){var q=state.q.trim().toLowerCase(),list;
   suggestEl.querySelectorAll('.sg-item').forEach(function(el){el.addEventListener('pointerdown',function(e){e.preventDefault();pickSuggest(+el.dataset.i)})})}
 function pickSuggest(i){var x=sgItems[i];if(!x)return;
   if(x.action.facet){var arr=state[x.action.facet];if(arr.indexOf(x.action.token)<0)arr.push(x.action.token);
-    (x.action.facet==='mat'?matFilter:colFilter).sync();state.q='';$('#q').value='';$('#qClear').classList.remove('show')}
+    (x.action.facet==='mat'?matFilter:x.action.facet==='col'?colFilter:areaFilter).sync();state.q='';$('#q').value='';$('#qClear').classList.remove('show')}
   else{state.q=x.action.q;$('#q').value=state.q;$('#qClear').classList.add('show')}
   hideSuggest();applyFilter();$('#q').focus()}
 $('#q').addEventListener('input',function(e){state.q=e.target.value;$('#qClear').classList.toggle('show',!!state.q);applyFilter();showSuggest()});
