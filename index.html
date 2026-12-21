@@ -429,6 +429,49 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(m){return
 function planCount(c){return c.gallery.filter(function(g){return g.kind==='户型图'}).length}
 var stage=$('#stage'),caption=$('#caption');
 var state={type:'',mat:'',col:'',q:'',list:CASES.slice(),rot:0,vel:0,tilt:0,tiltVel:0,dragging:false,hover:null,frontIdx:-1,open:null,spring:null};
+/* iOS 滚轮式反馈：每过一本一声短促咔哒，落位一声稍沉的确认音；手机同步轻震。
+   WebAudio 现场合成（滤波噪声+高频短音），无音频文件；必须等用户手势后才解锁发声 */
+var tickCtx=null,tickArmed=false,lastTickSlot=0,lastTickAt=0;
+function unlockTick(){tickArmed=true;
+  try{var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+    if(!tickCtx)tickCtx=new AC();
+    if(tickCtx.state==='suspended')tickCtx.resume()}catch(_){}}
+['pointerdown','keydown','wheel','touchstart'].forEach(function(ev){
+  addEventListener(ev,unlockTick,{passive:true,capture:true})});
+function playTick(landing){
+  if(!tickArmed||document.hidden||state.open)return;
+  var now=performance.now();
+  if(now-lastTickAt<(landing?55:38))return; /* 快甩时不连成机关枪 */
+  lastTickAt=now;
+  if(navigator.vibrate&&!reduced){try{navigator.vibrate(landing?14:4)}catch(_){}}
+  if(!tickCtx||tickCtx.state!=='running')return;
+  try{var t=tickCtx.currentTime,dur=landing?0.045:0.028;
+    /* 噪声咔哒主体 */
+    var len=Math.max(1,Math.floor(tickCtx.sampleRate*dur));
+    var buf=tickCtx.createBuffer(1,len,tickCtx.sampleRate),ch=buf.getChannelData(0);
+    for(var i=0;i<len;i++)ch[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.2);
+    var src=tickCtx.createBufferSource();src.buffer=buf;
+    var bp=tickCtx.createBiquadFilter();bp.type='bandpass';
+    bp.frequency.value=landing?1650:2350;bp.Q.value=landing?1.1:1.6;
+    var g=tickCtx.createGain();
+    g.gain.setValueAtTime(landing?0.16:0.10,t);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    src.connect(bp);bp.connect(g);g.connect(tickCtx.destination);src.start(t);
+    /* 一点高频骨架，让咔哒更像 iOS 滚轮的机械齿感 */
+    var osc=tickCtx.createOscillator(),og=tickCtx.createGain();
+    osc.type='sine';osc.frequency.setValueAtTime(landing?1180:1560,t);
+    osc.frequency.exponentialRampToValueAtTime(landing?760:980,t+dur);
+    og.gain.setValueAtTime(landing?0.028:0.018,t);
+    og.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    osc.connect(og);og.connect(tickCtx.destination);osc.start(t);osc.stop(t+dur+0.01);
+  }catch(_){}}
+function checkSlotTick(){
+  var slot=Math.round(state.rot);
+  if(slot===lastTickSlot)return;
+  var crossed=Math.abs(slot-lastTickSlot);lastTickSlot=slot;
+  /* 只在用户滑动/弹簧滑行中响；筛选、开书返回等程序性跳位只同步槽位不发声 */
+  if(tickArmed&&(state.dragging||state.spring)&&crossed>0)playTick(false)}
+function landTick(){lastTickSlot=Math.round(state.rot);playTick(true)}
 /* VEXUL 横排：state.rot = 当前位置（本为单位，连续值），slotA=-序号 */
 function stepFor(n){return 1}
 function slotTargetFor(i,n){return -i}
@@ -641,6 +684,7 @@ function layout(){
     if(!hh.active)applyBase(rec);
     else if(!hh.hover){hh.tgt.ry=ry2;hh.tgt.dim=dim;hh.tgt.sho=sho;hh.tgt.gx=gx;hh.tgt.go=go}
   });
+  checkSlotTick();
   if(n&&frontIdx!==state.frontIdx){state.frontIdx=frontIdx;preloadFront=frontIdx;if(!state.hover)showFrontCaption()}
   if(preloadFront>=0){var idx=preloadFront;preloadFront=-1;
     [0,1,-1,2,-2].forEach(function(off){var it=list[((idx+off)%n+n)%n];if(it){decodeCover(bookEls[it.slug]);upgradeCover(bookEls[it.slug])}});
@@ -658,7 +702,7 @@ function loop(now){rafId=0;var dt=clamp((now-lastT)/1000,0.001,0.032);lastT=now;
     for(s=0;s<steps;s++){state.vel+=(-sp.p.k*(state.rot-sp.target)-sp.p.c*state.vel)*step;state.rot+=state.vel*step;
       state.tiltVel+=(-sp.p.k*(state.tilt-0)-sp.p.c*state.tiltVel)*step;state.tilt+=state.tiltVel*step}
     if(Math.abs(state.rot-sp.target)<0.0006&&Math.abs(state.vel)<0.006){state.rot=sp.target;state.vel=0;state.tilt=0;state.tiltVel=0;state.spring=null;
-      layout();var fc=state.list[state.frontIdx];if(fc)landBook(bookEls[fc.slug],sp.amp||0.018,false)}
+      layout();landTick();var fc=state.list[state.frontIdx];if(fc)landBook(bookEls[fc.slug],sp.amp||0.018,false)}
   }
   var slotMoving=false;
   state.list.forEach(function(c){var r=bookEls[c.slug];
@@ -670,7 +714,7 @@ function loop(now){rafId=0;var dt=clamp((now-lastT)/1000,0.001,0.032);lastT=now;
   if(needsLoop())rafId=requestAnimationFrame(loop)}
 function kickLoop(){if(!rafId&&!state.open){lastT=performance.now();rafId=requestAnimationFrame(loop)}}
 function animateTo(target,snappy,amp){if(state.list.length<=7)target=clamp(target,0,Math.max(0,state.list.length-1));
-  if(reduced){state.rot=target;state.vel=0;state.spring=null;layout();return}
+  if(reduced){state.rot=target;state.vel=0;state.spring=null;layout();landTick();return}
   leaveAllHover();state.spring={target:target,p:snappy?STEP_SPRING:SETTLE,amp:amp};kickLoop()}
 function rotateBy(dir){var n=state.list.length;if(n<=1)return;
   animateTo(Math.round(state.rot)+dir,true,0.012)}
@@ -726,7 +770,7 @@ function endDrag(e){var d=drag;if(!d||e.pointerId!==d.id)return;
   state.dragging=false;stage.classList.remove('dragging');
   suppressClick=true;setTimeout(function(){suppressClick=false},400);
   var n=Math.max(1,state.list.length);
-  if(reduced){state.rot=n>7?Math.round(state.rot):clamp(Math.round(state.rot),0,n-1);layout();return}
+  if(reduced){state.rot=n>7?Math.round(state.rot):clamp(Math.round(state.rot),0,n-1);layout();landTick();return}
   /* 惯性投影：慢速滑行后稳停在整本 */
   var target=Math.round(state.rot+vel*0.22);if(n<=7)target=clamp(target,0,n-1);
   state.vel=vel;
