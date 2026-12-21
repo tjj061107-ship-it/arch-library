@@ -363,7 +363,7 @@ figure.card:focus-visible{transform:translateY(-4px)}
 .soundbtn.off .waves{opacity:0}
 .soundbtn .slash{opacity:0;transition:opacity 200ms ease}
 .soundbtn.off .slash{opacity:1}
-@media(min-width:1024px){.soundbtn{right:56px;top:76px}}
+@media(hover:hover) and (pointer:fine){.soundbtn{display:none!important}} /* 桌面无声：不显示音效开关 */
 .caption h2{height:3.6rem}.caption h2.long{font-size:clamp(1.15rem,1.9vw,1.6rem)}
 @media(max-width:1023px){.caption h2{height:3.45rem}}
 .search .clear:hover{color:#fff;background:rgba(255,255,255,.08)}
@@ -457,62 +457,64 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(m){return
 function planCount(c){return c.gallery.filter(function(g){return g.kind==='户型图'}).length}
 var stage=$('#stage'),caption=$('#caption');
 var state={type:'',mat:'',col:'',q:'',list:CASES.slice(),rot:0,vel:0,tilt:0,tiltVel:0,dragging:false,hover:null,frontIdx:-1,open:null,spring:null};
-/* 书页反馈：这是书不是机械时钟——每过一本一声柔和纸页摩擦沙沙，落位一声轻放书的闷响；
-   手机同步极轻震。WebAudio 现场合成纸声（宽带噪声柔起柔落+随机音高），无机械咔哒、无音频文件；
-   必须等用户手势后才解锁发声 */
-var tickCtx=null,tickArmed=false,lastTickSlot=0,lastTickAt=0;
-var soundOn=true;try{var _sp=localStorage.getItem('arch-sound');soundOn=_sp==null?true:_sp==='1'}catch(_){soundOn=true}
-function syncSoundBtn(){var b=$('#soundBtn');if(!b)return;b.classList.toggle('off',!soundOn);b.setAttribute('aria-pressed',soundOn);b.title=soundOn?'书页音效：开':'书页音效：关'}
+/* 手机端滑动反馈（iOS 滚轮式克制反馈，书页质感）：桌面默认无声、不建音频、不显示开关；
+   仅触摸端（hover:none + pointer:coarse）每过一本一声极轻纸页擦过、落位一声轻放，
+   音量随滑动速度呼吸、快甩自动稀释不叠噪；安卓同步极轻震，iOS Safari 无网页震动靠声音+落位沉降 */
+var isTouchMobile=matchMedia('(hover: none) and (pointer: coarse)').matches;
+var tickCtx=null,tickArmed=false,lastTickSlot=0,lastTickAt=0,lastLandAt=0;
+var soundOn=isTouchMobile;try{var _sp=localStorage.getItem('arch-sound-mobile');if(_sp!=null)soundOn=isTouchMobile&&_sp==='1'}catch(_){}
+function syncSoundBtn(){var b=$('#soundBtn');if(!b)return;if(!isTouchMobile){b.remove();return}b.classList.toggle('off',!soundOn);b.setAttribute('aria-pressed',soundOn);b.title=soundOn?'滑动反馈：开':'滑动反馈：关';b.setAttribute('aria-label','滑动反馈开关')}
 syncSoundBtn();
-$('#soundBtn').addEventListener('click',function(){soundOn=!soundOn;try{localStorage.setItem('arch-sound',soundOn?'1':'0')}catch(_){}syncSoundBtn();if(soundOn){unlockTick();setTimeout(function(){playTick(false)},60)}});
-function unlockTick(){tickArmed=true;
+var _sb=$('#soundBtn');if(_sb)_sb.addEventListener('click',function(){soundOn=!soundOn;try{localStorage.setItem('arch-sound-mobile',soundOn?'1':'0')}catch(_){}syncSoundBtn();if(soundOn){unlockTick();setTimeout(function(){playTick(true,0.5)},60)}});
+function unlockTick(){if(!isTouchMobile)return;tickArmed=true;
   try{var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
     if(!tickCtx)tickCtx=new AC();
     if(tickCtx.state==='suspended')tickCtx.resume()}catch(_){}}
-['pointerdown','keydown','wheel','touchstart'].forEach(function(ev){
+if(isTouchMobile)['pointerdown','touchstart'].forEach(function(ev){
   addEventListener(ev,unlockTick,{passive:true,capture:true})});
 function paperNoise(t,dur,peak,fFrom,fTo,q,attack){
   var len=Math.max(1,Math.floor(tickCtx.sampleRate*dur));
   var buf=tickCtx.createBuffer(1,len,tickCtx.sampleRate),ch=buf.getChannelData(0),prev=0;
   for(var i=0;i<len;i++){var x=i/len;
-    /* 纸纤维颗粒：白噪声轻微平滑，包络柔起柔落，绝不硬起音 */
-    prev=prev*0.35+(Math.random()*2-1)*0.65;
-    ch[i]=prev*Math.pow(Math.sin(Math.PI*Math.pow(x,0.8)),1.6)*(0.75+0.25*Math.random())}
+    prev=prev*0.42+(Math.random()*2-1)*0.58;
+    ch[i]=prev*Math.pow(Math.sin(Math.PI*Math.pow(x,0.85)),1.8)*(0.8+0.2*Math.random())}
   var src=tickCtx.createBufferSource();src.buffer=buf;
-  src.playbackRate.value=0.92+Math.random()*0.16; /* 每页音高略不同，像真纸 */
+  src.playbackRate.value=0.95+Math.random()*0.1;
   var bp=tickCtx.createBiquadFilter();bp.type='bandpass';bp.Q.value=q;
   bp.frequency.setValueAtTime(fFrom,t);
-  bp.frequency.exponentialRampToValueAtTime(fTo,t+dur); /* 摩擦面扫过，频率缓移 */
+  bp.frequency.exponentialRampToValueAtTime(fTo,t+dur);
   var g=tickCtx.createGain();
   g.gain.setValueAtTime(0.0001,t);
-  g.gain.exponentialRampToValueAtTime(peak,t+attack);
+  g.gain.exponentialRampToValueAtTime(Math.max(0.0002,peak),t+attack);
   g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
   src.connect(bp);bp.connect(g);g.connect(tickCtx.destination);src.start(t)}
-function playTick(landing){
-  if(!soundOn||!tickArmed||document.hidden||state.open)return;
-  var now=performance.now();
-  if(now-lastTickAt<(landing?70:55))return; /* 快甩时纸声不叠成一团 */
+function playTick(landing,strength){
+  if(!isTouchMobile||!soundOn||!tickArmed||document.hidden||state.open)return;
+  var now=performance.now(),k=strength==null?0.5:clamp(strength,0.15,1);
+  /* iOS 式稀释：过本至少间隔 90ms、落位与过本错开，快甩只留稀疏轻响不吵 */
+  if(landing){if(now-lastLandAt<220||now-lastTickAt<60)return;lastLandAt=now}
+  else if(now-lastTickAt<90)return;
   lastTickAt=now;
-  if(navigator.vibrate){try{navigator.vibrate(landing?[12,30,18]:6)}catch(_){}}
+  if(navigator.vibrate){try{navigator.vibrate(landing?10:3)}catch(_){}}
   if(!tickCtx)return;
-  if(tickCtx.state!=='running'){try{tickCtx.resume()}catch(_){} }
-  try{var t=tickCtx.currentTime+0.01;
-    if(landing){
-      paperNoise(t,0.22,0.42,420,240,0.7,0.03);
-      paperNoise(t+0.015,0.16,0.16,1800,1100,0.6,0.035);
-    }else{
-      paperNoise(t,0.18,0.30,900+Math.random()*400,2400+Math.random()*600,0.45,0.05);
-      paperNoise(t+0.04,0.13,0.14,3400,1900,0.5,0.04);
-      paperNoise(t+0.01,0.20,0.10,320,520,0.8,0.06);
+  if(tickCtx.state!=='running'){try{tickCtx.resume()}catch(_){}return}
+  try{var t=tickCtx.currentTime+0.008;
+    if(landing){ /* 轻放一本书：低频闷响一记，极克制 */
+      paperNoise(t,0.14,0.085*k,380,220,0.7,0.025);
+      paperNoise(t+0.012,0.09,0.028*k,1500,1000,0.6,0.03);
+    }else{ /* 纸页擦过指尖：一记短沙，音量随速度 */
+      paperNoise(t,0.09,0.045*k,1100+Math.random()*300,2100+Math.random()*400,0.5,0.035);
     }
   }catch(_){}}
 function checkSlotTick(){
   var slot=Math.round(state.rot);
   if(slot===lastTickSlot)return;
   var crossed=Math.abs(slot-lastTickSlot);lastTickSlot=slot;
-  /* 只在用户滑动/弹簧滑行中响；筛选、开书返回等程序性跳位只同步槽位不发声 */
-  if(tickArmed&&(state.dragging||state.spring)&&crossed>0)playTick(false)}
-function landTick(){lastTickSlot=Math.round(state.rot);playTick(true)}
+  if(!isTouchMobile)return;
+  if(tickArmed&&(state.dragging||state.spring)&&crossed>0){
+    var sp=Math.abs(state.vel)||0.6;
+    playTick(false,clamp(0.35+sp*0.18,0.35,0.9))}}
+function landTick(){lastTickSlot=Math.round(state.rot);if(isTouchMobile)playTick(true,0.65)}
 /* VEXUL 横排：state.rot = 当前位置（本为单位，连续值），slotA=-序号 */
 function stepFor(n){return 1}
 function slotTargetFor(i,n){return -i}
