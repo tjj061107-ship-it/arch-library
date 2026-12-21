@@ -70,7 +70,7 @@ button.glass-pill:active{transform:scale(.95)}
 .book3d{position:relative;display:block;aspect-ratio:3/4.15;transform-style:preserve-3d;transform:perspective(1200px) rotateX(3deg) rotateY(-22deg)}
 .book-face{position:absolute;backface-visibility:hidden}
 .face-cover{inset:0;overflow:hidden;border-radius:3px 8px 8px 3px;transform:translateZ(calc(var(--t)/2));box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset -1px 0 0 rgba(255,255,255,.08),inset 0 -1px 0 rgba(0,0,0,.45),0 10px 26px rgba(0,0,0,.52)}
-.face-cover>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.face-cover>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .28s ease}.book.cover-ready .face-cover>img{opacity:1}.cover-ph{position:absolute;inset:0;z-index:1;display:flex;align-items:flex-end;padding:12% 10%;pointer-events:none;transition:opacity .28s ease;background:radial-gradient(120% 90% at 30% 18%,rgba(255,244,220,.28),transparent 55%),linear-gradient(160deg,rgba(255,255,255,.14),rgba(0,0,0,.38))}.cover-ph span{font-family:var(--serif);font-weight:700;font-size:clamp(11px,9cqw,19px);line-height:1.45;color:rgba(255,255,255,.92);text-shadow:0 2px 14px rgba(0,0,0,.75)}.book.cover-ready .cover-ph{opacity:0}
 .face-cover::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(to right,rgba(0,0,0,.72) 0%,rgba(0,0,0,.42) 4.5%,rgba(255,244,220,.22) 8%,rgba(0,0,0,.24) 12%,transparent 19%),linear-gradient(to left,rgba(0,0,0,.42) 0%,rgba(0,0,0,.14) 5%,transparent 11%),linear-gradient(to top,rgba(8,12,16,.90) 0%,rgba(8,12,16,.30) 46%,transparent 68%),linear-gradient(to bottom,rgba(8,12,16,.34),transparent 26%)}
 .face-back{inset:0;border-radius:8px 3px 3px 8px;transform:translateZ(calc(var(--t)/-2)) rotateY(180deg);background:linear-gradient(160deg,rgba(255,255,255,.12),rgba(0,0,0,.45) 72%),var(--spine);box-shadow:inset 0 1px 0 rgba(255,255,255,.16)}
 .face-pages{top:4px;bottom:4px;left:100%;width:calc(var(--t) - 2px);margin-left:calc((var(--t) - 2px)/-2);transform:rotateY(90deg);background:linear-gradient(to bottom,rgba(255,250,235,.55),rgba(120,100,70,.10) 30%,rgba(70,55,35,.30) 100%),linear-gradient(to right,rgba(60,45,25,.38),transparent 26%,rgba(255,252,240,.35) 62%,rgba(60,45,25,.22)),repeating-linear-gradient(to right,#f3ead4 0 1px,#d9cbae 1px 2px,#ece0c6 2px 3px,#cbbc9c 3px 4px)}
@@ -494,8 +494,8 @@ function preloadCase(c){var rec=bookEls[c.slug];if(rec)decodeCover(rec);if(isTou
 function frontWindowCases(offsets){var list=state.list,n=list.length,out=[];if(!n)return out;var f=state.frontIdx>=0?state.frontIdx:0;
   offsets.forEach(function(off){var c=list[((f+off)%n+n)%n];if(c&&out.indexOf(c)<0)out.push(c)});return out}
 function preloadAllBooks(){/* 进门：只正面 ±2，其余封面连 src 都不挂 */
-  frontWindowCases([0,1,-1,2,-2,3,-3,4,5]).forEach(function(c){decodeCover(bookEls[c.slug])});
-  scheduleWarmCache(700)}
+  frontWindowCases([0,1,-1,2,-2,3,-3,4,-4,5,-5,6,-6,7,-7,8]).forEach(function(c){decodeCover(bookEls[c.slug])});
+  scheduleWarmCache(300)}
 var warmTimer=0,warmGen=0,firstScreenStable=false;
 function scheduleWarmCache(delayMs){clearTimeout(warmTimer);warmGen++;
   warmTimer=setTimeout(function tryWarm(){/* 首屏站稳（不在拖/滑/开详情、页面可见）才开始暖 */
@@ -507,9 +507,9 @@ function warmCoversIdle(){var list=state.list,n=list.length;if(!n)return;var f=s
   var k=0,gen=warmGen;
   function step(){if(gen!==warmGen||k>=order.length)return;
     if(state.dragging||state.spring||state.open||document.hidden){setTimeout(step,700);return}
-    if(decodedCoverOrder.length>=COVER_DECODE_CAP)return;/* 常驻到上限就停，余下等正面移动后再按新距离暖 */
+    /* 小图全量暖缓存：103 张 small_jpg 合计约 1MB，暖完快滑不再空白；淘汰不再清 src */
     var rec=bookEls[order[k].c.slug];k++;
-    if(rec&&rec._decoded!==2){decodeCover(rec).then(function(){setTimeout(step,30)});return}
+    if(rec&&rec._decoded!==2){decodeCover(rec).then(function(){setTimeout(step,8)});return}
     step()}
   step()}
 /* 书籍 DOM：常驻不销毁，筛选时槽位弹簧级联滑到新位置 */
@@ -523,7 +523,7 @@ CASES.forEach(function(c,idx){
     '<span class="book3d"><span class="book-face face-back" aria-hidden="true"></span><span class="book-face face-pages" aria-hidden="true"></span>'+
     '<span class="book-face face-cover" data-cover style="background:linear-gradient(160deg,'+esc(spine)+',#141b22)">'+
     '<img src="'+((idx<=2||idx>=CASES.length-2)?coverThumb(c.cover):COVER_PLACEHOLDER)+'" alt="'+esc(c.title)+' 封面照片" draggable="false" decoding="async" '+((idx<=2||idx>=CASES.length-2)?'fetchpriority="high"':'fetchpriority="low"')+'>'+
-    '<span class="dim"></span><span class="rim"></span>'+
+    '<span class="cover-ph" aria-hidden="true"><span>'+esc(c.title)+'</span></span><span class="dim"></span><span class="rim"></span>'+
     '<span class="cover-top" data-text><span class="no">'+String(idx+1).padStart(2,'0')+' · '+esc(c.type)+'</span></span>'+
     '<span class="cover-title" data-text><h3>'+esc(c.title)+'</h3><div class="sub2">'+esc(c.architect)+' · '+esc(c.location)+'</div>'+
     '<div class="badges">'+(planCount(c)?'<span class="badge plans">户型图 '+planCount(c)+'</span>':'')+'<span class="badge imgs">'+c.gallery.length+' 图</span></div></span>'+
@@ -535,7 +535,7 @@ CASES.forEach(function(c,idx){
     shadow:el.querySelector('.book-shadow-wrap'),back:el.querySelector('.face-back'),pages:el.querySelector('.face-pages'),
     texts:el.querySelectorAll('[data-text]'),slotA:slotTargetFor(idx,CASES.length),slotTarget:slotTargetFor(idx,CASES.length),slotVel:0,slotS:1,
     base:{ry:0,rz:0,dim:0,sho:.8,gx:0,go:0,rim:.4,rimFlip:false,text:false,shadow:true,faces:true},hov:null,land:null,lastTf:'',_srcSet:(idx<=2||idx>=CASES.length-2)?1:0,_decoded:0};
-  bookEls[c.slug]=rec;
+  bookEls[c.slug]=rec;rec.img.addEventListener('load',function(){if(rec._srcSet)el.classList.add('cover-ready')});if(rec._srcSet&&rec.img.complete&&rec.img.naturalWidth)el.classList.add('cover-ready');
   rec.btn.addEventListener('pointerenter',function(e){if(e.pointerType!=='touch')hoverEnter(rec)});
   rec.btn.addEventListener('pointermove',function(e){if(e.pointerType!=='touch')hoverMove(rec,e)});
   rec.btn.addEventListener('pointerleave',function(){hoverLeave(rec)});
@@ -570,14 +570,14 @@ function enforceCoverCap(){while(decodedCoverOrder.length>COVER_DECODE_CAP){
     var d=coverDistFromFront(r);if(d>victimD){victim=r;victimD=d}}/* 淘汰离正面最远的，不清可见近窗 */
   if(!victim)return;
   decodedCoverOrder.splice(decodedCoverOrder.indexOf(victim.c.slug),1);
-  victim._decoded=0;victim._srcSet=0;victim._hi=0;victim.img.src=COVER_PLACEHOLDER}}
+  victim._decoded=0/* 不清 src/不回透明占位：浏览器缓存里还在，再入窗直接出画，杜绝空白书 */}}
 function decodeCover(rec){if(!rec||!rec.img)return Promise.resolve();
   ensureCoverSrc(rec);
   var oi=decodedCoverOrder.indexOf(rec.c.slug);
   if(rec._decoded===2){if(oi>=0){decodedCoverOrder.splice(oi,1);decodedCoverOrder.push(rec.c.slug)}return Promise.resolve()}
   if(rec._decoded===1&&rec._decodeP)return rec._decodeP;
   rec._decoded=1;
-  var done=function(){rec._decoded=2;rec._decodeP=null;
+  var done=function(){rec._decoded=2;rec._decodeP=null;if(rec._srcSet)rec.el.classList.add('cover-ready');
     if(decodedCoverOrder.indexOf(rec.c.slug)<0)decodedCoverOrder.push(rec.c.slug);enforceCoverCap()};
   rec._decodeP=rec.img.decode?rec.img.decode().then(done).catch(function(){rec._decoded=0;rec._decodeP=null}):(done(),Promise.resolve());
   return rec._decodeP}
@@ -645,14 +645,17 @@ function showCaption(c,idx,tag){var key=c.id+'|'+(tag||'')+'|'+state.list.length
   if(!state.dragging&&!reduced&&Math.abs(state.vel)<0.25&&now-captionAnimAt>400){captionAnimAt=now;
     caption.animate([{transform:'translateX(-50%) translateY(8px)',opacity:.35},{transform:'translateX(-50%) translateY(0)',opacity:1}],{duration:450,easing:'cubic-bezier(.22,1,.36,1)'})}}
 function showFrontCaption(){var c=state.list[state.frontIdx]||state.list[0];if(c)showCaption(c,Math.max(0,state.list.indexOf(c)))}
+var rotVelEst=0,lastRotT=0;
 function preloadAhead(frontIdx,force){var list=state.list,n=list.length;if(!n)return;
-  var now=performance.now();if(!force&&now-dirPreloadAt<90)return;dirPreloadAt=now;
-  var ahead=isTouchMobile?5:7,behind=2,offs=[0];
+  var now=performance.now();if(!force&&now-dirPreloadAt<28)return;dirPreloadAt=now;
+  /* 速度自适应：滑得越快，沿方向预载越远（快甩可达前方 30+ 本小图） */
+  var speed=Math.max(Math.abs(state.vel||0),Math.abs(rotVelEst));
+  var ahead=(isTouchMobile?9:12)+Math.min(26,Math.ceil(speed*7)),behind=5,offs=[0];
   for(var k=1;k<=ahead;k++)offs.push(slideDir*k);
   for(var j=1;j<=behind;j++)offs.push(-slideDir*j);
   offs.forEach(function(off,oi){var it=list[((frontIdx+off)%n+n)%n];if(!it)return;
-    var rec=bookEls[it.slug];ensureCoverSrc(rec,oi<=3?'high':'auto');
-    if(oi<=ahead)decodeCover(rec)})}
+    var rec=bookEls[it.slug];ensureCoverSrc(rec,oi<=Math.ceil(ahead*0.6)?'high':'auto');
+    decodeCover(rec)})}
 /* VEXUL 弧线几何：中心高、正对最大最亮，两侧沿圆弧下沉后退、转角跟随切线 */
 var stageSize={w:0,h:0},spacingRef=260,preloadFront=-1;
 function layout(){
@@ -671,7 +674,7 @@ function layout(){
     var rec=bookEls[c.slug];
     var d=(-rec.slotA)-pos; if(n>7)d-=n*Math.round(d/n); /* 距中心本数，连续；多本时环绕无尽横排 */
     var ad=Math.abs(d);
-    var win=desktop?7.5:4.6;if(ad>win){if(rec.el.style.visibility!=='hidden'){rec.el.style.visibility='hidden';rec.el.classList.remove('live')}return}
+    var win=desktop?7.5:4.6;if(ad>win){if(ad<=win+9)ensureCoverSrc(rec,'low');if(rec.el.style.visibility!=='hidden'){rec.el.style.visibility='hidden';rec.el.classList.remove('live')}return}
     var th=d*stepA, cosT=Math.cos(th);
     var depth=R*(1-cosT)*1.55;
     var scale=(1400/(1400+depth))*rec.slotS;
@@ -704,6 +707,7 @@ function layout(){
     else if(!hh.hover){hh.tgt.ry=ry2;hh.tgt.dim=dim;hh.tgt.sho=sho;hh.tgt.gx=gx;hh.tgt.go=go}
   });
   checkSlotTick();
+  var _now=performance.now();if(lastRotT){var _dt=(_now-lastRotT)/1000;if(_dt>0.004)rotVelEst=rotVelEst*0.65+((pos-lastRotForDir)/_dt)*0.35}lastRotT=_now;
   if(Math.abs(pos-lastRotForDir)>0.02){slideDir=pos>lastRotForDir?1:-1;lastRotForDir=pos}
   if(n&&frontIdx!==state.frontIdx){state.frontIdx=frontIdx;preloadFront=frontIdx;if(!state.hover)showFrontCaption();preloadAhead(frontIdx,true)}
   else if(state.dragging||state.spring)preloadAhead(frontIdx,false);
