@@ -1048,6 +1048,64 @@ figure.card figcaption br{display:none}
 .d-sources{grid-template-columns:180px minmax(0,680px);gap:48px}
 @media(max-width:1023px){.d-hero2 .cap{display:none}#detail .d-masonry{grid-template-columns:repeat(2,1fr);gap:24px 16px}}
 @media(max-width:767px){.d-hero2{height:min(72svh,640px);min-height:500px}section.blk{display:block;padding:36px 0}.d-info{padding:24px 0 20px}#detail .grid.plans figure.card img{padding:16px}}
+
+/* ===== 详情页中文字体优化 2026-12-22（中文网优先中国用户）=====
+   不加载 webfont（国内网络/性能）：系统字体优先，中国用户设备上必有且最清晰。
+   黑体：苹方/冬青黑（Apple）→ 微软雅黑（Windows）→ 思源黑/Noto（安卓/Linux）
+   宋体：华文宋体（Apple）→ 思源宋/Noto Serif（装了的 Windows/安卓）→ 中易宋体兜底
+   拉丁/数字随系统（SF/Segoe）与中文同厂搭配，等宽数字防跳动。
+   只改字体排版：动画/交互/布局指标/JS 不动。 */
+:root{
+  --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC","Source Han Sans SC","Noto Sans CJK SC",sans-serif;
+  --serif:"Songti SC","STSong","Noto Serif SC","Source Han Serif SC","Noto Serif CJK SC","SimSun",serif;
+}
+body{font-family:var(--sans);text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+/* 详情：禁合成假粗/假斜（宋体假粗发糊），中文标点压缩与严格断行 */
+.detail{font-family:var(--sans);font-synthesis:none;line-break:strict;text-spacing-trim:trim-start}
+.detail .mono,.d-hero-stats span,.d-info .v,.section,section.blk .lab .n{font-variant-numeric:tabular-nums}
+/* hero 标题：宋体大字收字距，中文标题不拉开 */
+.d-hero2 h2{font-family:var(--serif);font-weight:600;letter-spacing:.02em;line-height:1.32;text-wrap:balance}
+.d-eyebrow{font-family:var(--sans);font-weight:500;letter-spacing:.32em}
+.d-hero-meta{font-family:var(--sans);font-weight:400;letter-spacing:.06em;line-height:1.85}
+.d-hero-stats span{font-family:var(--sans);letter-spacing:.08em}
+/* 信息表：标签黑体小字拉字距，值黑体常规，拉丁事务所名不挤 */
+.d-info .k{font-family:var(--sans);font-weight:500;letter-spacing:.28em}
+.d-info .v{font-family:var(--sans);font-weight:400;letter-spacing:.02em;line-height:1.75}
+.d-actions a,.d-actions .jump{font-family:var(--sans);letter-spacing:.12em}
+/* 章节：编号宋体、标签黑体，正文黑体长读，导语/评语宋体编辑感 */
+section.blk .lab{font-family:var(--sans);font-weight:500;letter-spacing:.28em}
+section.blk .lab .n{font-family:var(--serif);font-weight:400;font-style:normal;letter-spacing:0}
+section.blk .lab .en{font-family:var(--sans);letter-spacing:.24em}
+section.blk .txt{font-family:var(--sans);font-weight:400;font-size:17px;line-height:1.92;letter-spacing:.02em;text-wrap:pretty;overflow-wrap:break-word}
+section.blk.lead .txt{font-family:var(--serif);font-weight:500;font-size:21px;line-height:1.88;letter-spacing:.03em}
+section.blk.verdict .txt{font-family:var(--serif);font-weight:500;font-size:19px;line-height:1.9;letter-spacing:.03em}
+/* 图集/图注/色板：标题宋体，图注黑体小字 */
+.d-galhead h3,.d-relhead h3{font-family:var(--serif);font-weight:600;letter-spacing:.04em}
+.d-galhead .sub,.d-relhead .sub{font-family:var(--sans);letter-spacing:.06em;line-height:1.8}
+.d-group-head h4{font-family:var(--serif);font-weight:600;letter-spacing:.05em}
+.d-group-head .cnt,.d-group-head .note{font-family:var(--sans);letter-spacing:.08em}
+figure.card figcaption,.d-feature figcaption{font-family:var(--sans);font-size:12.5px;line-height:1.75;letter-spacing:.03em;text-wrap:pretty}
+.d-pal .nm{font-family:var(--sans);font-weight:500;letter-spacing:.06em}
+.d-pal .ro,.d-pal .hx{font-family:var(--sans);letter-spacing:.08em}
+.d-chips span.chipx{font-family:var(--sans);letter-spacing:.06em}
+/* 相关推荐/来源：书名宋体，理由与来源黑体 */
+.rel .tt{font-family:var(--serif);font-weight:600;font-size:16px;line-height:1.6;letter-spacing:.03em;text-wrap:balance}
+.rel small,.rel .why{font-family:var(--sans);line-height:1.75;letter-spacing:.03em}
+.d-sources .k{font-family:var(--sans);font-weight:500;letter-spacing:.28em}
+.d-sources a{font-family:var(--sans);letter-spacing:.03em;line-height:1.8}
+.d-sources .credit{font-family:var(--sans);line-height:1.8;letter-spacing:.03em}
+.lb .cap{font-family:var(--sans);letter-spacing:.04em;line-height:1.8}
+/* 手机：正文不低于16防缩放，宋体导语收一档，行高保呼吸 */
+@media(max-width:767px){
+  .d-hero2 h2{font-size:28px;line-height:1.38;letter-spacing:.02em}
+  .d-hero-meta{font-size:13px;letter-spacing:.04em}
+  section.blk .txt{font-size:16px;line-height:1.9;letter-spacing:.015em}
+  section.blk.lead .txt{font-size:19px;line-height:1.86}
+  section.blk.verdict .txt{font-size:17px;line-height:1.88}
+  .d-info .v{font-size:14px}
+  figure.card figcaption{font-size:12px}
+  .rel .tt{font-size:15px}
+}
 </style>
 </head>
 <body>

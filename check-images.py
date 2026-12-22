@@ -4,14 +4,21 @@
 用法:
   python3 check-images.py            # 全量: URL 可达性 + 高清变换 + 数字索引
   python3 check-images.py --offline  # 只查结构: 数字索引/封面索引/空 src
+  python3 check-images.py --new-case <slug或id> [--new-case ...]
+      # Jim 2026-12-22 规定: 每天新加入的书必须自检。入库后、上线前
+      # 对每本新书跑严格门, 任一不过不许上线, 修好/换源后重跑:
+      #   封面清晰度: 竖版裁切后有效宽 >=580px (中心书约290 CSS px x2 视网膜)
+      #   详情能打开: 必填字段/精读六段/sources 齐全, hero 图源可解析
+      #   详情图显示: 图库 6-10 张, 每张可达/可解码且宽 >=800px
 
 检查项:
   1. index.html 里所有远程图片 URL 可达 (200/206)
   2. detailHi 变换出的 large_jpg / Dezeen 原图 URL 可达
      (详情卡先出原图、高清后升级, 任一失效都会白图或糊图)
      封面三档变换 small_jpg/newsletter/slideshow 可达 (任一失效封面糊/白)
-  3. 数字 src 索引都在 imgs0-8.js 的 __IMGS 范围内
-  4. coverIdx 都在 covers.js 的 __COVERS 范围内
+  3. 数字 src 索引都在 imgs*.js 的 __IMGS 范围内, 且 data URL 可解码有尺寸
+  4. coverIdx 都在 __IMGS 范围内; 内嵌封面竖版裁切有效宽 >=400
+  5. 逐本详情可打开: slug/id 不重复, 必填字段与图库 kind/caption/src 齐全
 任一失败退出码 1 并列出问题。每日入库/扩容后跑一遍再上线。
 """
 import concurrent.futures
@@ -77,9 +84,93 @@ _hero_seg = html.split('class="hero-hi"', 1)[-1][:300] if 'class="hero-hi"' in h
 if "data-img-idx" not in _hero_seg:
     problems.append("hero-hi 缺 data-img-idx, 图库未加载时详情背景永不补填")
 
-cases = len(re.findall(r'"slug":', html))
+# --- 逐本详情可打开检查 (Jim 2026-12-22: 新书自检封面清晰/详情打开/图片显示) ---
+import json as _json
+_img_urls = []
+for _i in range(20):
+    _p = SITE / f"imgs{_i}.js"
+    if _p.exists():
+        _img_urls += re.findall(r'data:image/[^"]+', _p.read_text(encoding="utf-8"))
+_img_sizes = []
+for _u in _img_urls:
+    try:
+        _img_sizes.append(_webp_size(_b64.b64decode(_u.split(",", 1)[1])))
+    except Exception:  # noqa: BLE001
+        _img_sizes.append((0, 0))
+for _i, (_w, _h) in enumerate(_img_sizes):
+    if _w < 400 or _h <= 0:
+        problems.append(f"__IMGS[{_i}] {_w}x{_h} 不可解码或过小, 详情图会白/糊")
+
+_cases = []
+try:
+    _start = html.index("var CASES = ") + len("var CASES = ")
+    _seg = re.sub(r"__COVERS\[(\d+)\]", r'"__COVERS[\1]"', html[_start:])
+    _cases, _ = _json.JSONDecoder().raw_decode(_seg)
+except Exception as _e:  # noqa: BLE001
+    problems.append(f"CASES 解析失败, 详情页打不开: {_e}")
+
+_new_keys = [sys.argv[i + 1] for i, a in enumerate(sys.argv)
+             if a == "--new-case" and i + 1 < len(sys.argv)]
+_new_cases = [c for c in _cases
+              if c.get("slug") in _new_keys or str(c.get("id")) in _new_keys]
+if _new_keys and len(_new_cases) != len(set(_new_keys)):
+    problems.append(f"--new-case 未全部找到 (要查 {_new_keys}, "
+                    f"找到 {[c.get('slug') for c in _new_cases]}), 新书可能没入库")
+
+_seen_slug, _seen_id = set(), set()
+for _c in _cases:
+    _tag = f"案例 {_c.get('slug') or _c.get('id')}"
+    if _c.get("slug") in _seen_slug:
+        problems.append(f"{_tag} slug 重复, 详情路由会串书")
+    if _c.get("id") in _seen_id:
+        problems.append(f"{_tag} id 重复")
+    _seen_slug.add(_c.get("slug")); _seen_id.add(_c.get("id"))
+    for _f in ("id", "slug", "title", "type", "positioning", "spaceDesign",
+               "materialColor", "details", "transferable", "notLearn",
+               "verdict", "sources", "cover", "gallery"):
+        if not _c.get(_f):
+            problems.append(f"{_tag} 缺 {_f}, 详情页打开会缺块/报错")
+    _cov = _c.get("cover")
+    if isinstance(_cov, str) and _cov.startswith("__COVERS["):
+        if int(re.search(r"\[(\d+)\]", _cov).group(1)) >= covers_total:
+            problems.append(f"{_tag} 封面 __COVERS 索引越界, 封面白图")
+    elif not (isinstance(_cov, str) and _cov.startswith("https://")):
+        problems.append(f"{_tag} 封面不是 https URL 也不是内嵌封面: {_cov!r}")
+    for _g in _c.get("gallery") or []:
+        if not _g.get("kind") or not _g.get("caption"):
+            problems.append(f"{_tag} 图库图缺 kind/caption")
+        _s = _g.get("src")
+        if isinstance(_s, int):
+            if not (0 <= _s < len(_img_sizes)):
+                problems.append(f"{_tag} 图库数字 src {_s} 越界, 详情图白图")
+        elif not (isinstance(_s, str) and _s.startswith("https://")):
+            problems.append(f"{_tag} 图库 src 无效: {_s!r}")
+
+# 新书严格门 (结构部分; 远程图尺寸在联网段查)
+for _c in _new_cases:
+    _tag = f"新书 {_c.get('slug')}"
+    _gal = _c.get("gallery") or []
+    if not (6 <= len(_gal) <= 10):
+        problems.append(f"{_tag} 图库 {len(_gal)} 张, 规定 6-10 张")
+    _cov = _c.get("cover")
+    if isinstance(_cov, str) and _cov.startswith("__COVERS["):
+        _ci = int(re.search(r"\[(\d+)\]", _cov).group(1))
+        if _ci < len(_cover_urls):
+            _w, _h = _webp_size(_b64.b64decode(_cover_urls[_ci].split(",", 1)[1]))
+            if _w < 580 or not (0.65 < _w / max(_h, 1) < 0.80):
+                problems.append(f"{_tag} 内嵌封面 {_w}x{_h} 有效宽<580 或非竖版, 落位必糊")
+        if _c.get("coverIdx") is None:
+            problems.append(f"{_tag} 内嵌封面缺 coverIdx, 详情 hero 背景无原图可换")
+    for _g in _gal:
+        if isinstance(_g.get("src"), int) and 0 <= _g["src"] < len(_img_sizes):
+            if _img_sizes[_g["src"]][0] < 800:
+                problems.append(f"{_tag} 详情图 __IMGS[{_g['src']}] 宽 "
+                                f"{_img_sizes[_g['src']][0]}<800, 详情显示必糊")
+
+cases = len(_cases) or len(re.findall(r'"slug":', html))
 print(f"案例 {cases} 本 · 数字图索引 {len(numeric)} (上限 {imgs_total}) · "
-      f"封面索引 {len(cover_idx)} (上限 {covers_total})")
+      f"封面索引 {len(cover_idx)} (上限 {covers_total})"
+      + (f" · 新书严格门 {[c.get('slug') for c in _new_cases]}" if _new_keys else ""))
 
 # --- 网络检查: 原图 + 高清变换 ---
 if "--offline" not in sys.argv:
@@ -110,6 +201,64 @@ if "--offline" not in sys.argv:
     for u, r in zip(check_urls, results):
         if r not in (200, 206):
             problems.append(f"图片不可达 [{r}] {u}")
+
+    # 新书严格门 (远程部分): 实测封面高清档与每张详情图的真实像素尺寸,
+    # 只查可达不够——可达但小图落位照样糊 (2026-12-22 新书封面糊的教训)
+    def fetch_size(url):
+        req = urllib.request.Request(
+            urllib.parse.quote(url, safe=":/?&=#%"),
+            headers={"User-Agent": "Mozilla/5.0", "Range": "bytes=0-524287"})
+        try:
+            with urllib.request.urlopen(req, timeout=20) as r:
+                data = r.read(524288)
+        except Exception as e:  # noqa: BLE001
+            return (0, 0, getattr(e, "code", str(e)))
+        if data[:3] == b"\xff\xd8\xff":  # JPEG: 扫 SOF 段
+            i = 2
+            while i + 9 < len(data):
+                if data[i] != 0xFF:
+                    i += 1; continue
+                marker = data[i + 1]
+                if marker in (0xC0, 0xC1, 0xC2):
+                    return (int.from_bytes(data[i + 7:i + 9], "big"),
+                            int.from_bytes(data[i + 5:i + 7], "big"), 200)
+                if marker in (0xD8, 0x01) or 0xD0 <= marker <= 0xD7:
+                    i += 2; continue
+                i += 2 + int.from_bytes(data[i + 2:i + 4], "big")
+            return (0, 0, "jpeg-no-sof")
+        if data[:8] == b"\x89PNG\r\n\x1a\n":
+            return (int.from_bytes(data[16:20], "big"),
+                    int.from_bytes(data[20:24], "big"), 200)
+        if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+            w, h = _webp_size(data)
+            return (w, h, 200)
+        return (0, 0, "unknown-format")
+
+    for _c in _new_cases:
+        _tag = f"新书 {_c.get('slug')}"
+        _cov = _c.get("cover")
+        if isinstance(_cov, str) and _cov.startswith("https://"):
+            # 封面落位档: adsttc 用 slideshow, 其余用 detail_hi 原图
+            _hi = (re.sub(r"/(small_jpg|medium_jpg|newsletter|large_jpg)/",
+                          "/slideshow/", _cov)
+                   if "images.adsttc.com" in _cov else detail_hi(_cov))
+            _w, _h, _st = fetch_size(_hi)
+            _crop_w = min(_w, _h * 3 / 4.15)  # 竖版书面裁切后有效宽
+            if _st != 200 or _crop_w < 580:
+                problems.append(f"{_tag} 封面高清档 {_w}x{_h} 裁切有效宽 "
+                                f"{_crop_w:.0f}<580 [{_st}], 落位必糊: {_hi}")
+            else:
+                print(f"  {_tag} 封面高清档 {_w}x{_h} 有效宽 {_crop_w:.0f} ✓")
+        for _g in _c.get("gallery") or []:
+            _s = _g.get("src")
+            if isinstance(_s, str) and _s.startswith("https://"):
+                _w, _h, _st = fetch_size(detail_hi(_s))
+                if _st != 200 or _w < 800:
+                    problems.append(f"{_tag} 详情图 {_w}x{_h} [{_st}] "
+                                    f"宽<800 或不可达, 详情显示白/糊: {_s}")
+elif _new_cases:
+    problems.append("--offline 下新书严格门查不了远程封面/详情图尺寸, "
+                    "每日入库必须联网跑 --new-case")
 
 if problems:
     print(f"\n✗ {len(problems)} 个问题:")
