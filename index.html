@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230a0b0a'/%3E%3Cpath d='M18 12h26a6 6 0 0 1 6 6v34H24a6 6 0 0 1-6-6z' fill='%23f4f0e4'/%3E%3Cpath d='M18 12v34a6 6 0 0 0 6 6' fill='none' stroke='%23d96a44' stroke-width='5'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23fffef2'/%3E%3Cpath d='M18 12h26a6 6 0 0 1 6 6v34H24a6 6 0 0 1-6-6z' fill='%2333302a'/%3E%3Cpath d='M18 12v34a6 6 0 0 0 6 6' fill='none' stroke='%23b5502f' stroke-width='5'/%3E%3C/svg%3E">
 <meta property="og:type" content="website">
 <meta property="og:title" content="ARCH LIBRARY · 建筑设计资料库">
 <meta property="og:description" content="建筑与室内改造案例精读：空间、材质颜色、细节节点，附参考图与户型图。">
-<meta name="theme-color" content="#060707">
+<meta name="theme-color" content="#fffef2">
 <link rel="preload" as="script" href="covers.js">
 <link rel="preconnect" href="https://images.adsttc.com" crossorigin>
 <link rel="preconnect" href="https://static-2026.dezeen.com" crossorigin>
@@ -744,6 +744,169 @@ html,body{overflow-x:clip;overscroll-behavior-y:none}
  .caption h2{min-height:0;font-size:1.12rem}
  .countpill{display:none}
 }
+
+/* ===== A 静奢画廊 Quiet Gallery 2026-12-22（Jim 选定）=====
+   只改视觉：暖象牙纸面 / 发丝线 / 0 圆角 / 墨色文字。
+   动画曲线、时长、弧线机制、胶囊 morph、筛选搜索、布局指标全部不动。
+   Token 见 DESIGN.md；删本段即回暗场版。 */
+:root{color-scheme:light;--bg:#fffef2;--surface:#f7f3e8;--surface2:#efe9da;--ink:#33302a;--dim:#6f6a5e;--faint:#a39c8d;--khaki:#8a7a5c;--accent:#b5502f;--denim:#5d7183;--line:rgba(51,48,42,.16)}
+html{background:#fffef2}
+body{background:#fffef2;color:#33302a}
+::selection{background:rgba(181,80,47,.22);color:#33302a}
+/* 玻璃→纸面：搜索/胶囊/计数只留发丝线与纸底，高光渐变全删 */
+.glass,.glass-soft,.glass-pill{background:#f7f3e8;border:1px solid rgba(51,48,42,.20);box-shadow:none}
+.search-glass{background:#f7f3e8}
+.search-glass:focus-within{border-color:rgba(51,48,42,.45);box-shadow:0 0 0 3px rgba(51,48,42,.06)}
+.search svg{color:#6f6a5e}
+.search input{color:#33302a}
+.search input::placeholder{color:#a39c8d}
+.search .clear{color:#6f6a5e}
+.search .clear:hover{color:#33302a;background:rgba(51,48,42,.06)}
+/* 首屏：纸面 + 一层极淡暖光（全站渐变之一），无暗角无舞台光 */
+.hero{background:radial-gradient(ellipse 70% 52% at 50% 42%,rgba(233,220,192,.35),rgba(233,220,192,0) 68%),#fffef2}
+.stage::before{background:none}
+.topbar{border-bottom:1px solid rgba(51,48,42,.34)}
+.topbar .brand{font-family:var(--sans);font-weight:500;color:#33302a}
+.topbar .brand .eyebrow-en{color:#8a7a5c}
+.topbar .vol{color:#6f6a5e}
+.countpill{color:#6f6a5e;background:transparent;border-color:rgba(51,48,42,.20)}
+.side-motto{color:rgba(138,122,92,.55)}
+/* 书名区：去暗色 scrim，墨字 + 下方发丝线（视觉稿 A 的 rule） */
+.caption{background:none;border-bottom:1px solid rgba(51,48,42,.34);border-radius:0}
+.caption .no{color:#8a7a5c}
+.caption h2{font-weight:400;color:#33302a;text-shadow:none}
+.caption .meta{color:#6f6a5e;text-shadow:none}
+.caption .hintline{color:#a39c8d}
+.navbtns .roundbtn{color:#33302a}
+.empty p{color:#6f6a5e}
+/* 书：方角、暖灰落地影、两侧淡入纸面（dim 由黑改象牙） */
+.face-cover{border-radius:0;box-shadow:0 18px 40px rgba(74,64,48,.20)}
+.face-back{border-radius:0}
+.dim{background:#fffef2}
+.rim{background:linear-gradient(to right,rgba(255,254,242,.30),transparent 22%,transparent 78%,rgba(255,254,242,.30));box-shadow:none}
+.glare{background:linear-gradient(90deg,transparent,rgba(255,254,242,.35) 50%,transparent)}
+.cover-ph{background:#efe9da}
+.cover-ph span{color:#6f6a5e;text-shadow:none;font-weight:500}
+.book-shadow{background:radial-gradient(ellipse at center,rgba(74,64,48,.30),rgba(74,64,48,.12) 55%,transparent 75%)}
+.badge.plans{background:#b5502f;color:#fffef2}
+.badge.imgs{background:rgba(255,254,242,.88);color:#33302a}
+.book-btn:focus-visible .face-cover{box-shadow:0 0 0 2px rgba(181,80,47,.75),0 18px 40px rgba(74,64,48,.20)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,figure.card:focus-visible{outline-color:rgba(181,80,47,.8)}
+/* 筛选胶囊：纸底发丝线，选中=墨底纸字 */
+.chip{color:#33302a}
+.chip:hover{color:#33302a}
+.chip .lens{background:#33302a}
+.chip.on{color:#fffef2}
+.chip-select{color:#33302a}
+.chip-select.has{color:#33302a;font-weight:600}
+.chip-select:focus-visible{border-color:rgba(51,48,42,.5)}
+.chev{color:#6f6a5e}
+button.capsule-open{border-color:rgba(51,48,42,.5);filter:none}
+.selchip{border-color:rgba(51,48,42,.34);color:#33302a;background:#f7f3e8}
+.clearall{color:#8a7a5c}
+.chipsrow .cnt{color:#6f6a5e}
+/* 胶囊面板/搜索建议：唯一 backdrop 处，纸面玻璃 */
+.capsule-panel{background:rgba(255,254,242,.82);border:1px solid rgba(51,48,42,.20);box-shadow:0 24px 56px rgba(74,64,48,.20)}
+.capsule-panel::before{background:none}
+.capsule-head{color:#8a7a5c}
+.capsule-head .mono{color:#a39c8d}
+.capsule-head .clearfacet{color:#5d7183}
+.capsule-scroll{scrollbar-color:rgba(51,48,42,.25) transparent}
+.capsule-scroll::-webkit-scrollbar-thumb{background:rgba(51,48,42,.25)}
+.capsule-option{color:#33302a}
+.capsule-option:hover,.capsule-option:focus-visible{background:rgba(51,48,42,.05);color:#33302a}
+.capsule-option .dot{background:rgba(51,48,42,.22)}
+.capsule-option .ct{color:#a39c8d}
+.capsule-option .ck{color:#8a7a5c}
+.capsule-option.selected{color:#33302a;background:rgba(51,48,42,.06);box-shadow:none}
+.capsule-option.selected .dot{background:#b5502f}
+.capsule-div{border-top-color:rgba(51,48,42,.12)}
+.capsule-option .box{border-color:rgba(51,48,42,.4);border-radius:0;color:#fffef2}
+.capsule-option.selected .box{background:#33302a;border-color:#33302a}
+.facet-expand{color:#6f6a5e}
+.facet-expand.open{color:#33302a}
+.facet-subs{border-left-color:rgba(51,48,42,.16)}
+.capsule-foot{border-top-color:rgba(51,48,42,.12);color:#6f6a5e}
+.capsule-foot .done{background:#33302a;color:#fffef2}
+.suggest{background:rgba(255,254,242,.88);border:1px solid rgba(51,48,42,.20);box-shadow:0 24px 56px rgba(74,64,48,.20)}
+.suggest .sg-head{color:#8a7a5c}
+.suggest .sg-item{color:#33302a}
+.suggest .sg-item:hover,.suggest .sg-item.active{background:rgba(51,48,42,.05);color:#33302a}
+.suggest .sg-item .kind{color:#8a7a5c;border-color:rgba(138,122,92,.45)}
+.suggest .sg-item .ct{color:#a39c8d}
+/* 详情：纸面正文，hero 照片压字 scrim 保留（仅照片区） */
+.detail{background:#fffef2}
+.d-progress{background:#b5502f}
+.backbtn{color:#33302a}
+.d-hero2{background:#efe9da}
+.d-info{background:#f7f3e8;border:1px solid rgba(51,48,42,.16);border-radius:0;box-shadow:none}
+.d-info .k{color:#8a7a5c}
+.d-info .v{color:#33302a}
+.d-info .dots i{border-color:rgba(51,48,42,.3)}
+.d-actions{border-top-color:rgba(51,48,42,.14)}
+.d-actions a{color:#33302a;border-radius:0}
+.d-actions a:hover{border-color:rgba(51,48,42,.45)}
+.d-actions .jump{border:1px solid rgba(181,80,47,.6);color:#b5502f;background:transparent;border-radius:0}
+.d-actions .jump.ghost{border-color:rgba(51,48,42,.3);color:#33302a}
+section.blk{border-top-color:rgba(51,48,42,.16)}
+section.blk .lab{color:#8a7a5c}
+section.blk .lab .n{color:rgba(138,122,92,.5)}
+section.blk .lab .en{color:#a39c8d}
+section.blk .txt{color:#33302a}
+section.blk.lead .txt{color:#33302a;font-weight:400}
+section.blk.verdict .txt{color:#33302a;border-left:1px solid #33302a;background:none}
+.d-feature{border-radius:0;border-color:rgba(51,48,42,.16)}
+#detail .d-feature img{background:#efe9da}
+.d-pal{border-radius:0;border-color:rgba(51,48,42,.16);background:#f7f3e8}
+.d-pal .nm{color:#33302a}
+.d-pal .ro{color:#6f6a5e}
+.d-pal .hx{color:#a39c8d}
+.d-chips .grp{color:#8a7a5c}
+.d-chips span.chipx{color:#33302a;border-color:rgba(51,48,42,.28);border-radius:0;background:transparent}
+.d-galhead,.d-relhead{border-top-color:rgba(51,48,42,.16)}
+.d-galhead h3,.d-relhead h3{font-weight:400;color:#33302a}
+.d-galhead .sub,.d-relhead .sub,.d-group-head .note{color:#6f6a5e}
+.d-galnav button{border-color:rgba(51,48,42,.3);color:#33302a;border-radius:0}
+.d-galnav button b{color:#8a7a5c}
+.d-galnav button.plan-nav{border-color:rgba(181,80,47,.6);color:#b5502f}
+.d-group-head h4{font-weight:400;color:#33302a}
+.d-group-head .cnt{color:#8a7a5c}
+.d-group-head .rule{background:rgba(51,48,42,.16)}
+figure.card{border-radius:0;border-color:rgba(51,48,42,.16);background:#f7f3e8}
+#detail figure.card img{background:#efe9da}
+#detail figure.card.plan img{background:#f4f0e4}
+figure.card figcaption{color:#6f6a5e}
+figure.card figcaption .k{color:#8a7a5c}
+figure.card.plan figcaption .k{color:#b5502f}
+.card figcaption{color:#6f6a5e}
+.d-feature figcaption{color:#fffef2}
+.rel{border-radius:0;border-color:rgba(51,48,42,.16);background:#f7f3e8}
+.rel .tt{color:#33302a}
+.rel small{color:#6f6a5e}
+.rel .why{color:#8a7a5c;border-color:rgba(138,122,92,.45);border-radius:0}
+.d-sources{border-top-color:rgba(51,48,42,.16)}
+.d-sources .k{color:#8a7a5c}
+.d-sources .k .en{color:#a39c8d}
+.d-sources a{border-bottom-color:rgba(51,48,42,.14);color:#33302a}
+.d-sources a span:last-child{color:#5d7183}
+.d-sources .credit{color:#6f6a5e}
+.sources{border-top-color:rgba(51,48,42,.16);color:#6f6a5e}
+.sources a{color:#5d7183;border-bottom-color:rgba(93,113,131,.4)}
+.sources a:hover{color:#33302a}
+footer,.d-foot{border-top-color:rgba(51,48,42,.16);color:#a39c8d}
+.d-cover{border-radius:0;box-shadow:0 18px 40px rgba(74,64,48,.20)}
+.d-head .no{color:#8a7a5c}
+.d-meta{color:#6f6a5e}
+.palette .swatch{color:#6f6a5e}
+.swatch i{border-radius:0;border-color:rgba(51,48,42,.3)}
+.tags{color:#6f6a5e}
+.jump{border-color:rgba(181,80,47,.6);color:#b5502f;border-radius:0}
+/* 大图查看：画廊纸面 */
+.lb{background:rgba(255,254,242,.97)}
+.lb .bar{color:#6f6a5e}
+.lb .cap{color:#6f6a5e}
+.lb .view img{border-radius:0}
+::view-transition-old(book-cover),::view-transition-new(book-cover){border-radius:0}
 </style>
 </head>
 <body>
