@@ -968,6 +968,86 @@ footer,.d-foot{border-top-color:rgba(51,48,42,.16);color:#a39c8d}
     backdrop-filter:none}
   .capsule-panel{max-height:76dvh}
 }
+
+/* ===== 详情编辑排版 + 搜索推荐 2026-12-22（只改视觉，不动动画）===== */
+.d-wrap{max-width:1240px;padding:0 48px}
+.d-hero2{height:min(78svh,760px)}
+.d-hero2 h2{font-size:clamp(36px,4.2vw,56px);line-height:1.18;letter-spacing:.01em;font-weight:400;max-width:880px}
+.d-eyebrow{font-size:11px;letter-spacing:.34em}
+.d-hero-meta{font-size:15px;letter-spacing:.08em;line-height:1.9}
+.d-hero-stats span{font-size:12px;letter-spacing:.12em;border-radius:0;padding:6px 12px}
+.d-info{margin-top:-48px;padding:28px 32px 22px}
+.d-info-grid{grid-template-columns:repeat(3,1fr);gap:22px 40px}
+.d-info .k{font-size:11px;letter-spacing:.3em;color:#8a7a5c}
+.d-info .v{font-size:15px;line-height:1.7}
+.d-body{padding-top:24px}
+section.blk{grid-template-columns:220px 1fr;gap:48px;padding:64px 0}
+section.blk .lab{top:96px;font-size:12px;letter-spacing:.3em;color:#8a7a5c}
+section.blk .lab .n{font-size:36px;color:rgba(138,122,92,.45);margin-bottom:16px}
+section.blk .lab .en{font-size:11px;letter-spacing:.26em;color:#a39c8d}
+section.blk .txt{font-size:17px;line-height:1.95;letter-spacing:.015em;max-width:68ch;color:#33302a}
+section.blk.lead .txt{font-size:21px;line-height:1.9;max-width:62ch}
+section.blk.verdict .txt{font-size:19px;line-height:1.95;border-left:1px solid #b5502f;padding-left:24px}
+.d-feature{margin:16px 0 8px}
+.d-feature figcaption,figure.card figcaption{font-size:12px;line-height:1.7;letter-spacing:.04em}
+.d-pal-grid{gap:16px}.d-pal i{height:72px}
+.d-galhead,.d-relhead{margin-top:96px;padding-top:48px}
+.d-galhead h3,.d-relhead h3{font-size:28px;font-weight:400;letter-spacing:.04em}
+.d-galhead .sub,.d-relhead .sub{font-size:13px;color:#6f6a5e;margin-top:12px}
+.d-group{margin-top:56px}
+.d-group-head{margin-bottom:24px}
+.d-group-head h4{font-size:21px;font-weight:400}
+.d-masonry{columns:3;column-gap:20px}
+.d-masonry figure.card{margin-bottom:20px}
+.grid.plans{gap:20px}
+.related{gap:20px;margin-top:32px}
+.rel img{aspect-ratio:4/3}
+.rel .tx{padding:16px}
+.rel .tt{font-size:15px;line-height:1.6}
+.d-sources{margin-top:96px;padding-top:48px}
+.d-progress{height:2px;background:#b5502f}
+.empty-rec{margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center;font-size:12px;color:#6f6a5e}
+.empty-chip{border:1px solid rgba(51,48,42,.28);background:#fcfcfa;color:#33302a;padding:7px 14px;border-radius:999px;font-size:13px;cursor:pointer}
+.suggest .sg-item{font-size:13px;padding:10px 12px}
+@media(max-width:900px){.d-wrap{padding:0 24px}section.blk{grid-template-columns:160px 1fr;gap:32px;padding:48px 0}.d-masonry{columns:2}}
+/* 详情编辑精修（子分析）：去重复/收字号/图录网格，hero高度与rel比例不动 */
+.detail::before{content:"";position:fixed;top:0;left:0;right:0;height:2px;background:rgba(51,48,42,.12);z-index:94;pointer-events:none}
+.d-hero2{height:min(80svh,820px)}
+.d-hero2::before{background:linear-gradient(180deg,rgba(20,18,14,.38),rgba(20,18,14,0) 30%),linear-gradient(0deg,rgba(20,18,14,.88),rgba(20,18,14,.52) 34%,rgba(20,18,14,0) 62%),linear-gradient(90deg,rgba(20,18,14,.42),rgba(20,18,14,0) 58%)}
+.d-hero2 h2{font-weight:600;line-height:1.3;text-shadow:none;max-width:840px}
+.d-hero-meta{font-size:13px;letter-spacing:.14em;text-shadow:none}
+.d-eyebrow{text-shadow:none}
+.d-hero-stats{gap:0}.d-hero-stats span{padding:0 14px;border:0;border-left:1px solid rgba(255,254,242,.4);background:none;color:rgba(255,254,242,.78)}
+.d-hero-stats span:first-child{padding-left:0;border-left:0}
+.d-hero2 .cap{background:none;border-radius:0;font-size:11px;color:rgba(255,254,242,.72);text-shadow:none;right:40px;bottom:24px}
+.d-info{margin-top:0;background:transparent;border:0;border-top:1px solid rgba(51,48,42,.34);border-bottom:1px solid rgba(51,48,42,.16);padding:32px 0 28px}
+.d-info .dots i{width:10px;height:10px;border-radius:0}
+.d-actions a.glass-soft{background:transparent;border:0;border-bottom:1px solid rgba(51,48,42,.34);padding:0 2px}
+section.blk{grid-template-columns:180px minmax(0,680px);padding:48px 0}
+section.blk .lab{top:72px;color:#6f6a5e}
+section.blk .lab .n{font-size:28px;font-style:normal;color:#a39c8d}
+section.blk .txt{max-width:none}
+.d-feature{border:0;overflow:visible}
+#detail .d-feature img{aspect-ratio:16/10;max-height:72vh}
+.d-feature figcaption{position:static;padding:12px 0 0;background:none;color:#6f6a5e}
+#detail .d-masonry{display:grid;grid-template-columns:repeat(3,1fr);gap:32px 24px}
+#detail .d-masonry figure.card{margin:0}
+figure.card{border:0;background:transparent}
+figure.card figcaption{padding:10px 0 0}
+figure.card figcaption .k{display:none}
+figure.card figcaption br{display:none}
+.grid.plans figure.card{border:1px solid rgba(51,48,42,.16);background:#f7f3e8}
+#detail .grid.plans figure.card img{padding:24px}
+.grid.plans figure.card figcaption{padding:12px 16px;border-top:1px solid rgba(51,48,42,.16)}
+.grid.plans:has(>figure:only-child){grid-template-columns:minmax(0,820px);justify-content:center}
+.rel{border:0;background:transparent}
+.rel img{aspect-ratio:4/4.6}
+.rel .tx{padding:12px 0 0}
+.rel .why{border:0;padding:0;color:#8a7a5c}
+.rel .why::before{content:"— "}
+.d-sources{grid-template-columns:180px minmax(0,680px);gap:48px}
+@media(max-width:1023px){.d-hero2 .cap{display:none}#detail .d-masonry{grid-template-columns:repeat(2,1fr);gap:24px 16px}}
+@media(max-width:767px){.d-hero2{height:min(72svh,640px);min-height:500px}section.blk{display:block;padding:36px 0}.d-info{padding:24px 0 20px}#detail .grid.plans figure.card img{padding:16px}}
 </style>
 </head>
 <body>
@@ -1087,10 +1167,12 @@ function coverThumb(u){if(!u||typeof u!=='string')return u;
 function coverHi(u){if(!u||typeof u!=='string')return u;
   /* 邻本清晰档用 newsletter 750px: medium_jpg 只有 528px, 竖版封面裁切后有效宽仅约254px, 落位必糊(新书全是远程图, 最明显) */
   if(u.indexOf('images.adsttc.com')>=0)return u.replace(/\/(small_jpg|medium_jpg|large_jpg|slideshow)\//,'/newsletter/');
+  if(u.indexOf('dezeen.com')>=0)return u.replace(/-\d+x\d+(?=\.)/,''); /* Dezeen 去尺寸后缀取原图, 否则邻本/中心永远停在600px档 */
   return u}
 function coverSharp(u){if(!u||typeof u!=='string')return u;
   /* 中心落位档 slideshow 约1500px: 只给正中一本, 解码完无闪换上, 不拖滑动 */
   if(u.indexOf('images.adsttc.com')>=0)return u.replace(/\/(small_jpg|medium_jpg|newsletter|large_jpg)\//,'/slideshow/');
+  if(u.indexOf('dezeen.com')>=0)return u.replace(/-\d+x\d+(?=\.)/,'');
   return u}
 var slideDir=1,lastRotForDir=0,dirPreloadAt=0;
 var decodedUrls={},decodedDone={},decodedImgs={},queuedUrls={},decodedOrder=[];
@@ -1179,7 +1261,7 @@ function upgradeCover(rec){if(!rec||rec._hi)return;
   var im=new Image();im.decoding='async';try{im.fetchPriority='high'}catch(_){}im.src=hi;
   var swap=function(){rec._hiReady=1;rec._hiRetry=0;if(rec._srcSet&&!rec._sharpReady&&rec.img.src!==hi)rec.img.src=hi};
   var fail=function(){rec._hi=0;/* 解码/网络失败自动重试, 不再永久停在小图糊着 */
-    if((rec._hiRetry=(rec._hiRetry||0)+1)<=3&&coverDistFromFront(rec)<=4)setTimeout(function(){upgradeCover(rec)},900*rec._hiRetry)};
+    if((rec._hiRetry=(rec._hiRetry||0)+1)<=4&&coverDistFromFront(rec)<=5)setTimeout(function(){upgradeCover(rec)},900*rec._hiRetry)};
   if(im.decode)im.decode().then(swap).catch(fail);else{im.onload=swap;im.onerror=fail}}
 function sharpenCover(rec){if(!rec||rec._sharp||rec.c.coverIdx!=null)return;
   var hi=coverSharp(rec.c.cover);
@@ -1188,10 +1270,10 @@ function sharpenCover(rec){if(!rec||rec._sharp||rec.c.coverIdx!=null)return;
   var im=new Image();im.decoding='async';try{im.fetchPriority='high'}catch(_){}im.src=hi;
   var swap=function(){rec._sharpReady=1;rec._sharpRetry=0;rec._hiReady=1;rec._hiUrl=hi;ensureCoverSrc(rec,'high');if(rec._srcSet&&rec.img.src!==hi)rec.img.src=hi};
   var fail=function(){rec._sharp=0;
-    if((rec._sharpRetry=(rec._sharpRetry||0)+1)<=3&&coverDistFromFront(rec)<=1)setTimeout(function(){sharpenCover(rec)},1200*rec._sharpRetry)};
+    if((rec._sharpRetry=(rec._sharpRetry||0)+1)<=4&&coverDistFromFront(rec)<=2)setTimeout(function(){sharpenCover(rec)},1200*rec._sharpRetry)};
   if(im.decode)im.decode().then(swap).catch(fail);else{im.onload=swap;im.onerror=fail}}
 function upgradeNearCovers(frontIdx){var list=state.list,n=list.length;if(!n)return;
-  var reach=isTouchMobile?3:4,offs=[0];
+  var reach=isTouchMobile?3:5,offs=[0];
   for(var k=1;k<=reach;k++){offs.push(slideDir*k);offs.push(-slideDir*k)}
   offs.forEach(function(off){var it=list[((frontIdx+off)%n+n)%n];if(it)upgradeCover(bookEls[it.slug])});var fc=list[((frontIdx%n)+n)%n];if(fc&&!state.open&&!state.dragging)warmHero(fc)}
 function coverDistFromFront(rec){var list=state.list,n=list.length,i=list.indexOf(rec.c);if(i<0||!n)return 999;
@@ -1568,21 +1650,45 @@ function renderChips(){
 function syncTypeChips(){document.querySelectorAll('#filters .chip').forEach(function(x){var on=x.dataset.type===state.type;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)})}
 function clearFilters(){state.type='';state.mat=[];state.col=[];state.area=[];state.q='';$('#q').value='';$('#qClear').classList.remove('show');syncTypeChips();matFilter.sync();colFilter.sync();areaFilter.sync();applyFilter()}
 $('#emptyClear').addEventListener('click',clearFilters);
+
+/* 搜索增强 2026-12-22：同义词 + 多词AND + 相关度排序 + 最近/热门推荐 */
+var SYN={'清水混凝土':['混凝土','水泥'],'混凝土':['清水混凝土','水泥'],'水泥':['混凝土'],'木头':['木材','木'],'木':['木材'],'砖':['砖','陶土'],'红砖':['砖红','砖'],'玻璃':['玻璃','采光'],'庭院':['庭院','院子','天井'],'院子':['庭院'],'天井':['庭院'],'小户型':['小','紧凑'],'大平层':['平层'],'复式':['跃层','复式'],'跃层':['复式'],'loft':['阁楼','复式'],'阁楼':['loft'],'白色':['纯白','米白','白色'],'黑色':['黑'],'灰色':['灰'],'绿色':['绿','绿植'],'蓝色':['蓝'],'红色':['红','砖红'],'日本':['日本'],'韩国':['韩国'],'中国':['中国'],'上海':['上海'],'北京':['北京'],'深圳':['深圳'],'广州':['广州'],'户型图':['户型图'],'平面图':['户型图'],'改造':['室内改造','改造'],'装修':['室内改造'],'别墅':['住宅','别墅'],'公寓':['公寓'],'住宅':['住宅','公寓'],'极简':['极简','简约'],'简约':['极简'],'工业风':['工业'],'包豪斯':['包豪斯','三原色'],'不锈钢':['不锈钢','金属'],'金属':['金属','不锈钢'],'石材':['石材','大理石','洞石'],'大理石':['石材'],'洞石':['石材'],'微水泥':['微水泥','水泥'],'采光':['采光','玻璃','天窗'],'天窗':['天窗','采光']};
+function synOf(t){var out=[t];(SYN[t]||[]).forEach(function(x){if(out.indexOf(x)<0)out.push(x)});return out}
+function qTokens(q){return q.trim().toLowerCase().split(/[\s,，、]+/).filter(Boolean)}
+function caseHay(c){if(!c._hay)c._hay=(c.title+' '+c.architect+' '+c.location+' '+c.style+' '+(c.materials||[]).join(' ')+' '+(c.colors||[]).join(' ')+' '+(c._matGroups||[]).join(' ')+' '+(c._colGroups||[]).join(' ')+' '+(c._matSubs||[]).join(' ')+' '+(c._colSubs||[]).join(' ')+' '+c.area+' '+(c._areaGroups||[]).join(' ')+' '+c.type+' '+c.year+' '+c.positioning+' '+c.spaceDesign+' '+c.materialColor+' '+c.details).toLowerCase();return c._hay}
+function caseScore(c,tokens){var hay=caseHay(c),score=0;
+  for(var i=0;i<tokens.length;i++){var alts=synOf(tokens[i]),hit=-1,exact=false;
+    for(var j=0;j<alts.length;j++){var k=hay.indexOf(alts[j]);if(k>=0&&(hit<0||k<hit)){hit=k;exact=(j===0)}}
+    if(hit<0)return -1;
+    score+=(exact?100:60)-Math.min(hit,400)/10;
+    if(c.title.toLowerCase().indexOf(tokens[i])>=0)score+=120;
+    if(c.architect.toLowerCase().indexOf(tokens[i])>=0)score+=80;
+    if((c.materials||[]).join(' ').toLowerCase().indexOf(tokens[i])>=0)score+=60;
+    if(c.location.toLowerCase().indexOf(tokens[i])>=0)score+=50}
+  if(c.gallery&&c.gallery.some(function(g){return g.kind==='户型图'}))score+=5;
+  return score}
+function recentSearches(){try{return JSON.parse(localStorage.getItem('arch-recent-q')||'[]')}catch(_){return[]}}
+function saveRecent(q){q=(q||'').trim();if(!q)return;try{var r=recentSearches().filter(function(x){return x!==q});r.unshift(q);localStorage.setItem('arch-recent-q',JSON.stringify(r.slice(0,6)))}catch(_){}}
+
 function applyFilter(){
-  var q=state.q.trim().toLowerCase();
+  var q=state.q.trim().toLowerCase(),tokens=qTokens(q);
   state.list=CASES.filter(function(c){
     if(state.type&&c.type!==state.type)return false;
     if(!matchFacet(c,state.mat,'_matGroups','_matSubs'))return false;
     if(!matchFacet(c,state.col,'_colGroups','_colSubs'))return false;
     if(!matchFacet(c,state.area,'_areaGroups','_areaSubs'))return false;
-    if(q){var hay=(c.title+' '+c.architect+' '+c.location+' '+c.style+' '+c.materials.join(' ')+' '+c.colors.join(' ')+' '+c._matGroups.join(' ')+' '+c._colGroups.join(' ')+' '+c._matSubs.join(' ')+' '+c._colSubs.join(' ')+' '+c.area+' '+c._areaGroups.join(' ')+' '+c.positioning+' '+c.spaceDesign).toLowerCase();if(hay.indexOf(q)<0)return false}
+    if(tokens.length&&caseScore(c,tokens)<0)return false;
     return true});
+  if(tokens.length)state.list=state.list.map(function(c,i){return{c:c,i:i,sc:caseScore(c,tokens)}}).sort(function(a,b){return b.sc-a.sc||a.i-b.i}).map(function(x){return x.c});
   var n=state.list.length,inList={};
   state.list.forEach(function(c,i){inList[c.slug]=1;var r=bookEls[c.slug];r.slotTarget=slotTargetFor(i,n);
     if(r.el.style.visibility==='hidden'){r.slotA=r.slotTarget;r.slotS=0.6}});
   CASES.forEach(function(c){if(!inList[c.slug])bookEls[c.slug].el.style.visibility='hidden'});
   state.frontIdx=-1;captionKey='';state.rot=n>7?0:(n-1)/2;state.vel=0;state.spring=null;
   $('#empty').classList.toggle('show',n===0);
+  if(n===0){var er=$('#emptyRec');if(!er){er=document.createElement('div');er.id='emptyRec';er.className='empty-rec';$('#empty').appendChild(er)}
+    er.innerHTML='<span>试试</span>'+['清水混凝土','庭院','小户型','木材','户型图'].map(function(t){return '<button type="button" class="empty-chip" data-q="'+t+'">'+t+'</button>'}).join('');
+    er.querySelectorAll('.empty-chip').forEach(function(b){b.addEventListener('click',function(){state.q=b.dataset.q;$('#q').value=state.q;$('#qClear').classList.add('show');saveRecent(state.q);applyFilter();showSuggest()})})}
   $('#navbtns').style.display=n>1?'':'none';
   renderChips();layout();kickLoop();
 }
@@ -1590,7 +1696,8 @@ function applyFilter(){
 var suggestEl=$('#suggest'),sgItems=[],sgActive=-1;
 function sgIndex(){var idx=[],seen={};
   function add(kind,text,count,action){var k=kind+'|'+text;if(seen[k]||!text)return;seen[k]=1;idx.push({kind:kind,text:text,count:count||0,action:action})}
-  CASES.forEach(function(c){add('案例',c.title,0,{q:c.title.split(' ')[0]});add('事务所',c.architect,0,{q:c.architect});
+  CASES.forEach(function(c){add('案例',c.title,0,{q:c.title.split(' ')[0]});add('事务所',c.architect,0,{q:c.architect});add('地点',c.location,0,{q:c.location});
+    (c.materials||[]).forEach(function(m){add('材质',m,0,{q:m})});(c.colors||[]).forEach(function(m){add('颜色',m,0,{q:m})});
     (c.style||'').split(/[·\/]/).forEach(function(x){x=x.trim();if(x.length>2)add('风格',x,0,{q:x})})});
   facetOptions('_matGroups','_matSubs',MAT_GROUPS,MAT_SUBS).forEach(function(o){o.subs.forEach(function(sb){add('材质',sb.label,sb.count,{facet:'mat',token:'s:'+sb.value})})});
   facetOptions('_colGroups','_colSubs',COL_GROUPS,COL_SUBS).forEach(function(o){o.subs.forEach(function(sb){add('颜色',sb.label,sb.count,{facet:'col',token:'s:'+sb.value})})});
@@ -1598,20 +1705,25 @@ function sgIndex(){var idx=[],seen={};
   return idx}
 var SG_INDEX=sgIndex();
 function hideSuggest(){suggestEl.classList.remove('show');$('#q').setAttribute('aria-expanded','false');sgActive=-1}
-function showSuggest(){var q=state.q.trim().toLowerCase(),list;
-  if(!q){list=SG_INDEX.filter(function(x){return x.kind==='材质'||x.kind==='颜色'}).sort(function(a,b){return b.count-a.count}).slice(0,6)}
-  else{list=SG_INDEX.filter(function(x){return x.text.toLowerCase().indexOf(q)>=0})
-    .sort(function(a,b){return (a.text.toLowerCase().indexOf(q)-b.text.toLowerCase().indexOf(q))||(b.count-a.count)}).slice(0,9)}
+function showSuggest(){var q=state.q.trim().toLowerCase(),list,head;
+  if(!q){var rec=recentSearches().map(function(t){return{kind:'最近',text:t,count:0,action:{q:t}}});
+    var hot=SG_INDEX.filter(function(x){return (x.kind==='材质'||x.kind==='颜色')&&x.count>0}).sort(function(a,b){return b.count-a.count}).slice(0,6);
+    list=rec.concat(hot).slice(0,9);head=rec.length?'最近搜索 · 热门小类':'热门小类'}
+  else{var tokens=qTokens(q),alts=[];tokens.forEach(function(t){synOf(t).forEach(function(a){if(alts.indexOf(a)<0)alts.push(a)})});
+    list=SG_INDEX.map(function(x){var tx=x.text.toLowerCase(),sc=-1;
+      alts.forEach(function(a){var k=tx.indexOf(a);if(k>=0)sc=Math.max(sc,(a===q?100:60)-k+(k===0?40:0))});
+      if(x.kind==='案例'&&sc>=0)sc+=15;if(x.kind==='事务所'&&sc>=0)sc+=10;
+      return{x:x,sc:sc}}).filter(function(o){return o.sc>=0}).sort(function(a,b){return b.sc-a.sc||b.x.count-a.x.count}).slice(0,9).map(function(o){return o.x});
+    head=list.length?'建议':'没有建议，试试清水混凝土 / 庭院 / 小户型'}
   sgItems=list;sgActive=-1;
-  if(!list.length){hideSuggest();return}
-  suggestEl.innerHTML='<p class="sg-head">'+(q?'建议':'热门小类')+'</p>'+list.map(function(x,i){
+  suggestEl.innerHTML='<p class="sg-head">'+head+'</p>'+list.map(function(x,i){
     return '<button type="button" class="sg-item" role="option" data-i="'+i+'"><span class="kind">'+x.kind+'</span><span class="tx">'+esc(x.text)+'</span>'+(x.count?'<span class="ct">'+x.count+' 篇</span>':'')+'</button>'}).join('');
   suggestEl.classList.add('show');$('#q').setAttribute('aria-expanded','true');
   suggestEl.querySelectorAll('.sg-item').forEach(function(el){el.addEventListener('pointerdown',function(e){e.preventDefault();pickSuggest(+el.dataset.i)})})}
 function pickSuggest(i){var x=sgItems[i];if(!x)return;
   if(x.action.facet){var arr=state[x.action.facet];if(arr.indexOf(x.action.token)<0)arr.push(x.action.token);
     (x.action.facet==='mat'?matFilter:x.action.facet==='col'?colFilter:areaFilter).sync();state.q='';$('#q').value='';$('#qClear').classList.remove('show')}
-  else{state.q=x.action.q;$('#q').value=state.q;$('#qClear').classList.add('show')}
+  else{state.q=x.action.q;$('#q').value=state.q;$('#qClear').classList.add('show');saveRecent(state.q)}
   hideSuggest();applyFilter();$('#q').focus()}
 $('#q').addEventListener('input',function(e){state.q=e.target.value;$('#qClear').classList.toggle('show',!!state.q);applyFilter();showSuggest()});
 $('#q').addEventListener('focus',showSuggest);
@@ -1622,7 +1734,7 @@ $('#q').addEventListener('keydown',function(e){
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();
     sgActive=clamp(sgActive+(e.key==='ArrowDown'?1:-1),0,sgItems.length-1);
     suggestEl.querySelectorAll('.sg-item').forEach(function(el,i){el.classList.toggle('active',i===sgActive)})}
-  else if(e.key==='Enter'&&sgActive>=0){e.preventDefault();pickSuggest(sgActive)}});
+  else if(e.key==='Enter'){e.preventDefault();if(sgActive>=0)pickSuggest(sgActive);else{saveRecent(state.q);hideSuggest()}}});
 $('#qClear').addEventListener('click',function(){state.q='';$('#q').value='';$('#qClear').classList.remove('show');applyFilter();$('#q').focus()});
 document.querySelectorAll('#filters .chip').forEach(function(b){b.addEventListener('click',function(){state.type=b.dataset.type;syncTypeChips();applyFilter()})});
 var searchGlass=$('#searchGlass');
@@ -1677,7 +1789,7 @@ function renderDetail(c){
   $('#detail').innerHTML=
    '<div class="d-progress" id="dProgress"></div>'+
    '<div class="d-backbar"><button class="backbtn glass" id="back" type="button">← ARCH LIBRARY</button></div>'+
-   '<div class="d-hero2" data-detail-cover><img class="hero-base" src="'+esc(coverThumb(c.cover)||imgSrc(hero))+'" alt="" decoding="sync" fetchpriority="high"><img class="hero-hi" src="'+detailImg(hero)+'" data-fallback="'+esc(imgSrc(hero))+'" onload="this.classList.add(\'ready\')" onerror="if(this.dataset.fallback&&this.src!==this.dataset.fallback){this.src=this.dataset.fallback}else{this.remove()}" alt="'+esc(hero.caption)+'" decoding="async" fetchpriority="high">'+
+   '<div class="d-hero2" data-detail-cover><img class="hero-base" src="'+esc(coverHi(c.cover)||imgSrc(hero))+'" alt="" decoding="sync" fetchpriority="high"><img class="hero-hi" src="'+detailImg(hero)+'" data-fallback="'+esc(imgSrc(hero))+'" onload="this.classList.add(\'ready\')" onerror="if(this.dataset.fallback&&this.src!==this.dataset.fallback){this.src=this.dataset.fallback}else{this.remove()}" alt="'+esc(hero.caption)+'" decoding="async" fetchpriority="high">'+
    '<div class="d-hero-in"><div class="d-wrap"><p class="d-eyebrow">'+esc(c.type)+' · '+esc(c.style)+'</p><h2 data-detail-title>'+esc(c.title)+'</h2>'+
    '<p class="d-hero-meta">'+[c.architect,c.location,c.year?c.year+' 年':'',c.area].filter(Boolean).map(esc).join(' · ')+'</p>'+
    '<div class="d-hero-stats"><span>图集 <b>'+c.gallery.length+'</b> 张</span>'+(plans.length?'<span>户型图 <b>'+plans.length+'</b> 张</span>':'')+(drawings.length?'<span>图纸 <b>'+drawings.length+'</b> 张</span>':'')+'<span>精读 <b>07</b> 章</span></div>'+
@@ -1702,7 +1814,7 @@ function renderDetail(c){
             :'<div class="d-masonry">'+g[2].map(function(x){return card(x,false)}).join('')+'</div>')+'</div>'}).join('')+
    '<div class="d-relhead rv" id="related"><h3>接着看</h3><p class="sub">按同类型与共享材质 / 颜色推荐</p></div>'+
    '<div class="related rv">'+rel.map(function(r){
-     return '<button class="rel" type="button" data-open="'+r.x.slug+'"><img loading="lazy" data-cover src="'+r.x.cover+'" alt=""><span class="tx"><span class="tt" data-related-title>'+esc(r.x.title)+'</span><small>'+esc(r.x.architect)+' · '+esc(r.x.year)+' · '+esc(r.x.location)+'</small>'+(r.why?'<span class="why">'+esc(r.why)+'</span>':'')+'</span></button>'}).join('')+'</div>'+
+     return '<button class="rel" type="button" data-open="'+r.x.slug+'"><img loading="lazy" decoding="async" data-cover src="'+esc(coverHi(r.x.cover)||r.x.cover)+'" alt=""><span class="tx"><span class="tt" data-related-title>'+esc(r.x.title)+'</span><small>'+esc(r.x.architect)+' · '+esc(r.x.year)+' · '+esc(r.x.location)+'</small>'+(r.why?'<span class="why">'+esc(r.why)+'</span>':'')+'</span></button>'}).join('')+'</div>'+
    '<div class="d-sources rv" id="sources"><div class="k">来源<span class="en">Sources</span></div><div>'+
    c.sources.map(function(s){return '<a href="'+esc(s.url)+'" target="_blank" rel="noopener"><span>'+esc(s.label)+'</span><span>打开原文 ↗</span></a>'}).join('')+
    '<p class="credit">'+(c.imageCredit?'图片：'+esc(c.imageCredit)+'。':'')+'图片版权归原摄影师与来源站所有，本库仅作学习精读。</p></div></div>'+
