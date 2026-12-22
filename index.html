@@ -1161,7 +1161,7 @@ var COVER_DECODE_CAP=isTouchMobile?15:27,PRELOAD_RESIDENT_CAP=18,COVER_PLACEHOLD
 /* 104本滑动加载优化：远程封面先用CDN小图(small_jpg约10KB,原newsletter约112KB)，
    邻本阶段就提前换清晰图，中心直接清楚；按滑动方向预判提前预载 */
 function coverThumb(u){if(!u||typeof u!=='string')return u;
-  if(u.indexOf('images.adsttc.com')>=0)return u.replace(/\/(newsletter|medium_jpg|large_jpg)\//,'/small_jpg/');
+  if(u.indexOf('images.adsttc.com')>=0)return u.replace(/\/(newsletter|medium_jpg|large_jpg|slideshow)\//,'/small_jpg/');
   if(u.indexOf('dezeen.com')>=0)return u.replace(/-600x397(?=\.)/,'-411x274');
   return u}
 function coverHi(u){if(!u||typeof u!=='string')return u;
@@ -1275,7 +1275,7 @@ function sharpenCover(rec){if(!rec||rec._sharp||rec.c.coverIdx!=null)return;
 function upgradeNearCovers(frontIdx){var list=state.list,n=list.length;if(!n)return;
   var reach=isTouchMobile?3:5,offs=[0];
   for(var k=1;k<=reach;k++){offs.push(slideDir*k);offs.push(-slideDir*k)}
-  offs.forEach(function(off){var it=list[((frontIdx+off)%n+n)%n];if(it)upgradeCover(bookEls[it.slug])});var fc=list[((frontIdx%n)+n)%n];if(fc&&!state.open&&!state.dragging)warmHero(fc)}
+  offs.forEach(function(off){var it=list[((frontIdx+off)%n+n)%n];if(it){if(Math.abs(off)<=2)sharpenCover(bookEls[it.slug]);else upgradeCover(bookEls[it.slug])}});var fc=list[((frontIdx%n)+n)%n];if(fc&&!state.open&&!state.dragging)warmHero(fc)}
 function coverDistFromFront(rec){var list=state.list,n=list.length,i=list.indexOf(rec.c);if(i<0||!n)return 999;
   var f=state.frontIdx>=0?state.frontIdx:0,d=Math.abs(i-f);if(n>7)d=Math.min(d,n-d);return d}
 function enforceCoverCap(){while(decodedCoverOrder.length>COVER_DECODE_CAP){
@@ -1652,12 +1652,15 @@ function clearFilters(){state.type='';state.mat=[];state.col=[];state.area=[];st
 $('#emptyClear').addEventListener('click',clearFilters);
 
 /* 搜索增强 2026-12-22：同义词 + 多词AND + 相关度排序 + 最近/热门推荐 */
-var SYN={'清水混凝土':['混凝土','水泥'],'混凝土':['清水混凝土','水泥'],'水泥':['混凝土'],'木头':['木材','木'],'木':['木材'],'砖':['砖','陶土'],'红砖':['砖红','砖'],'玻璃':['玻璃','采光'],'庭院':['庭院','院子','天井'],'院子':['庭院'],'天井':['庭院'],'小户型':['小','紧凑'],'大平层':['平层'],'复式':['跃层','复式'],'跃层':['复式'],'loft':['阁楼','复式'],'阁楼':['loft'],'白色':['纯白','米白','白色'],'黑色':['黑'],'灰色':['灰'],'绿色':['绿','绿植'],'蓝色':['蓝'],'红色':['红','砖红'],'日本':['日本'],'韩国':['韩国'],'中国':['中国'],'上海':['上海'],'北京':['北京'],'深圳':['深圳'],'广州':['广州'],'户型图':['户型图'],'平面图':['户型图'],'改造':['室内改造','改造'],'装修':['室内改造'],'别墅':['住宅','别墅'],'公寓':['公寓'],'住宅':['住宅','公寓'],'极简':['极简','简约'],'简约':['极简'],'工业风':['工业'],'包豪斯':['包豪斯','三原色'],'不锈钢':['不锈钢','金属'],'金属':['金属','不锈钢'],'石材':['石材','大理石','洞石'],'大理石':['石材'],'洞石':['石材'],'微水泥':['微水泥','水泥'],'采光':['采光','玻璃','天窗'],'天窗':['天窗','采光']};
+var SYN={'清水混凝土':['混凝土','水泥'],'混凝土':['清水混凝土','水泥'],'水泥':['混凝土'],'木头':['木材','木'],'木':['木材'],'砖':['砖','陶土'],'红砖':['砖红','砖'],'玻璃':['玻璃'],'庭院':['庭院','院子','天井'],'院子':['庭院'],'天井':['庭院'],'小户型':['小户型','极小户型'],'大平层':['平层'],'复式':['跃层','复式'],'跃层':['复式'],'loft':['阁楼','复式'],'阁楼':['loft'],'白色':['纯白','米白','骨白','白色'],'黑色':['黑'],'灰色':['灰'],'绿色':['绿','绿植'],'蓝色':['蓝'],'红色':['红','砖红'],'日本':['日本'],'韩国':['韩国'],'中国':['中国'],'上海':['上海'],'北京':['北京'],'深圳':['深圳'],'广州':['广州'],'户型图':['户型图'],'平面图':['户型图'],'改造':['改造'],'装修':['室内改造'],'别墅':['别墅'],'公寓':['公寓'],'住宅':['住宅','公寓'],'极简':['极简','简约'],'简约':['极简'],'工业风':['工业'],'包豪斯':['包豪斯','三原色'],'不锈钢':['不锈钢','金属'],'金属':['金属','不锈钢'],'石材':['石材','大理石','洞石'],'大理石':['石材'],'洞石':['石材'],'微水泥':['微水泥','水泥'],'采光':['采光','玻璃','天窗'],'天窗':['天窗','采光']};
 function synOf(t){var out=[t];(SYN[t]||[]).forEach(function(x){if(out.indexOf(x)<0)out.push(x)});return out}
 function qTokens(q){return q.trim().toLowerCase().split(/[\s,，、]+/).filter(Boolean)}
-function caseHay(c){if(!c._hay)c._hay=(c.title+' '+c.architect+' '+c.location+' '+c.style+' '+(c.materials||[]).join(' ')+' '+(c.colors||[]).join(' ')+' '+(c._matGroups||[]).join(' ')+' '+(c._colGroups||[]).join(' ')+' '+(c._matSubs||[]).join(' ')+' '+(c._colSubs||[]).join(' ')+' '+c.area+' '+(c._areaGroups||[]).join(' ')+' '+c.type+' '+c.year+' '+c.positioning+' '+c.spaceDesign+' '+c.materialColor+' '+c.details).toLowerCase();return c._hay}
+function caseHay(c){if(!c._hay)c._hay=(c.title+' '+c.architect+' '+c.location+' '+c.style+' '+(c.materials||[]).join(' ')+' '+(c.colors||[]).join(' ')+' '+(c._matGroups||[]).join(' ')+' '+(c._colGroups||[]).join(' ')+' '+(c._matSubs||[]).join(' ')+' '+(c._colSubs||[]).join(' ')+' '+c.area+' '+(c._areaGroups||[]).join(' ')+' '+c.type+' '+c.year+' '+c.slug+' '+(c.palette||[]).map(function(x){return x.name}).join(' ')+' '+c.positioning+' '+c.spaceDesign+' '+c.materialColor+' '+c.details+' '+c.transferable+' '+(c.gallery||[]).map(function(g){return g.kind+' '+g.caption}).join(' ')).toLowerCase();return c._hay}
 function caseScore(c,tokens){var hay=caseHay(c),score=0;
-  for(var i=0;i<tokens.length;i++){var alts=synOf(tokens[i]),hit=-1,exact=false;
+  for(var i=0;i<tokens.length;i++){
+    if(tokens[i]==='户型图'||tokens[i]==='平面图'){var pn=(c.gallery||[]).filter(function(g){return g.kind==='户型图'}).length;if(!pn)return -1;score+=70+Math.min(pn,6)*3;continue}
+    if(tokens[i]==='小户型'){var av=parseFloat(c.area)||999;if(av>90&&!/小户型|极小/.test(c.title+c.style))return -1;score+=75;continue}
+    var alts=synOf(tokens[i]),hit=-1,exact=false;
     for(var j=0;j<alts.length;j++){var k=hay.indexOf(alts[j]);if(k>=0&&(hit<0||k<hit)){hit=k;exact=(j===0)}}
     if(hit<0)return -1;
     score+=(exact?100:60)-Math.min(hit,400)/10;
