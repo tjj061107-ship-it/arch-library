@@ -51,6 +51,32 @@ bad_cover = sorted({n for n in cover_idx if n >= imgs_total})  # coverIdx 索引
 if bad_cover:
     problems.append(f"coverIdx 越界 (__IMGS 共 {imgs_total}): {bad_cover}")
 
+# --- 内嵌封面清晰度: 必须竖版裁切(书比例3/4.15), 有效宽>=400 ---
+# 旧版900px横图裁竖版有效宽仅约434px且升级依赖41MB图库, 先添加的书必糊
+import base64 as _b64
+import struct as _struct
+def _webp_size(data):
+    # VP8X/VP8/VP8L header parse, no PIL dependency
+    if data[12:16] == b"VP8X":
+        return (int.from_bytes(data[24:27], "little") + 1,
+                int.from_bytes(data[27:30], "little") + 1)
+    if data[12:16] == b"VP8L":
+        b = int.from_bytes(data[21:25], "little")
+        return ((b & 0x3FFF) + 1, ((b >> 14) & 0x3FFF) + 1)
+    if data[12:16] == b"VP8 ":
+        return (int.from_bytes(data[26:28], "little") & 0x3FFF,
+                int.from_bytes(data[28:30], "little") & 0x3FFF)
+    return (0, 0)
+_cover_urls = re.findall(r'data:image/[^"]+', (SITE / "covers.js").read_text(encoding="utf-8"))
+for _i, _u in enumerate(_cover_urls):
+    _w, _h = _webp_size(_b64.b64decode(_u.split(",", 1)[1]))
+    if _w < 400 or not (0.65 < _w / max(_h, 1) < 0.80):
+        problems.append(f"内嵌封面[{_i}] {_w}x{_h} 非竖版高清裁切, 落位必糊")
+# hero-hi 必须带 data-img-idx 才能在图库加载后补填, 否则详情背景不显示
+_hero_seg = html.split('class="hero-hi"', 1)[-1][:300] if 'class="hero-hi"' in html else ""
+if "data-img-idx" not in _hero_seg:
+    problems.append("hero-hi 缺 data-img-idx, 图库未加载时详情背景永不补填")
+
 cases = len(re.findall(r'"slug":', html))
 print(f"案例 {cases} 本 · 数字图索引 {len(numeric)} (上限 {imgs_total}) · "
       f"封面索引 {len(cover_idx)} (上限 {covers_total})")

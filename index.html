@@ -1263,7 +1263,7 @@ function upgradeCover(rec){if(!rec||rec._hi)return;
   var fail=function(){rec._hi=0;/* 解码/网络失败自动重试, 不再永久停在小图糊着 */
     if((rec._hiRetry=(rec._hiRetry||0)+1)<=4&&coverDistFromFront(rec)<=5)setTimeout(function(){upgradeCover(rec)},900*rec._hiRetry)};
   if(im.decode)im.decode().then(swap).catch(fail);else{im.onload=swap;im.onerror=fail}}
-function sharpenCover(rec){if(!rec||rec._sharp||rec.c.coverIdx!=null)return;
+function sharpenCover(rec){if(!rec||rec._sharp)return;if(rec.c.coverIdx!=null){upgradeCover(rec);return}
   var hi=coverSharp(rec.c.cover);
   if(!hi||hi===coverHi(rec.c.cover)){rec._sharp=1;return}
   rec._sharp=1;upgradeCover(rec);
@@ -1765,7 +1765,9 @@ function detailImgTag(g,cls){var src=imgSrc(g),hi=detailImg(g);
   var isPlan=(g.kind==='户型图'||g.kind==='图纸')?' data-plan="1"':'';
   return '<img loading="lazy" decoding="async" onload="detailImgLoad(this)" onerror="detailImgError(this)"'+(src?' src="'+esc(src)+'"':'')+idx+isPlan+(hi&&hi!==src?' data-hi="'+esc(hi)+'"':'')+' alt="'+esc(g.caption)+'">'}
 function fillDetailImgs(){document.querySelectorAll('#detail img[data-img-idx]').forEach(function(el){
-  var u=__IMGS[+el.dataset.imgIdx];if(u&&!el.getAttribute('src'))el.src=u})}
+  var u=__IMGS[+el.dataset.imgIdx];if(u&&!el.getAttribute('src'))el.src=u});
+  document.querySelectorAll('#detail img[data-cover-idx]').forEach(function(el){
+  var u=__IMGS[+el.dataset.coverIdx];if(u&&el.src!==u)el.src=u})}
 function renderDetail(c){
   var plans=c.gallery.filter(function(g){return g.kind==='户型图'});
   var drawings=c.gallery.filter(function(g){return g.kind==='图纸'||g.kind==='剖面图'});
@@ -1792,7 +1794,7 @@ function renderDetail(c){
   $('#detail').innerHTML=
    '<div class="d-progress" id="dProgress"></div>'+
    '<div class="d-backbar"><button class="backbtn glass" id="back" type="button">← ARCH LIBRARY</button></div>'+
-   '<div class="d-hero2" data-detail-cover><img class="hero-base" src="'+esc(coverHi(c.cover)||imgSrc(hero))+'" alt="" decoding="sync" fetchpriority="high"><img class="hero-hi" src="'+detailImg(hero)+'" data-fallback="'+esc(imgSrc(hero))+'" onload="this.classList.add(\'ready\')" onerror="if(this.dataset.fallback&&this.src!==this.dataset.fallback){this.src=this.dataset.fallback}else{this.remove()}" alt="'+esc(hero.caption)+'" decoding="async" fetchpriority="high">'+
+   '<div class="d-hero2" data-detail-cover><img class="hero-base"'+(c.coverIdx!=null?' data-cover-idx="'+c.coverIdx+'"':'')+' src="'+esc((c.coverIdx!=null&&imgsLoaded&&__IMGS[c.coverIdx])||coverHi(c.cover)||imgSrc(hero))+'" alt="" decoding="sync" fetchpriority="high"><img class="hero-hi"'+(typeof hero.src==='number'?' data-img-idx="'+hero.src+'"':'')+(detailImg(hero)?' src="'+esc(detailImg(hero))+'"':'')+' data-fallback="'+esc(imgSrc(hero))+'" onload="this.classList.add(\'ready\')" onerror="if(this.dataset.fallback&&this.src!==this.dataset.fallback){this.src=this.dataset.fallback}else{this.remove()}" alt="'+esc(hero.caption)+'" decoding="async" fetchpriority="high">'+
    '<div class="d-hero-in"><div class="d-wrap"><p class="d-eyebrow">'+esc(c.type)+' · '+esc(c.style)+'</p><h2 data-detail-title>'+esc(c.title)+'</h2>'+
    '<p class="d-hero-meta">'+[c.architect,c.location,c.year?c.year+' 年':'',c.area].filter(Boolean).map(esc).join(' · ')+'</p>'+
    '<div class="d-hero-stats"><span>图集 <b>'+c.gallery.length+'</b> 张</span>'+(plans.length?'<span>户型图 <b>'+plans.length+'</b> 张</span>':'')+(drawings.length?'<span>图纸 <b>'+drawings.length+'</b> 张</span>':'')+'<span>精读 <b>07</b> 章</span></div>'+
