@@ -1368,16 +1368,15 @@ var heroWarm={};
 function warmHero(c){if(!c)return Promise.resolve();
   var _hk=c.slug+(c.gallery?':d':'');if(heroWarm[_hk])return heroWarm[_hk];
   var hero=(c.gallery&&c.gallery[0])||null,urls=[coverThumb(coverUrl(c)),hero?detailImg(hero):''].filter(Boolean);
-  heroWarm[_hk]=Promise.all(urls.map(function(u){return new Promise(function(res){var im=new Image();im.decoding='async';try{im.fetchPriority='high'}catch(_){}im.onload=function(){if(im.decode)im.decode().then(res,res);else res()};im.onerror=res;im.src=u})}));
+  heroWarm[_hk]=Promise.all(urls.map(function(u){return new Promise(function(res){var im=new Image();im.decoding='async';try{im.fetchPriority='low'}catch(_){}/* hero 大图低优先级, 不与中心封面 slideshow 抢带宽 */im.onload=function(){if(im.decode)im.decode().then(res,res);else res()};im.onerror=res;im.src=u})}));
   return heroWarm[_hk]}
 function preloadCase(c){loadDetail(c).then(function(){warmHero(c)});if(c.coverShard!=null)loadCoverShard(c.coverShard);warmHero(c);var rec=bookEls[c.slug];if(rec)decodeCover(rec);if(isTouchMobile)return;loadDetail(c).then(function(){if(!c.gallery||!c.gallery[0])return;var go=function(){preloadImages([imgSrc(c.gallery[0])]);preloadImagesIdle(c.gallery.slice(1,5).map(imgSrc),600)};if(c.coverIdx!=null||c.gallery.some(function(g){return typeof g.src==='number'}))loadImgs().then(go);else go()})}
 function frontWindowCases(offsets){var list=state.list,n=list.length,out=[];if(!n)return out;var f=state.frontIdx>=0?state.frontIdx:0;
   offsets.forEach(function(off){var c=list[((f+off)%n+n)%n];if(c&&out.indexOf(c)<0)out.push(c)});return out}
-function preloadAllBooks(){/* 进门：只正面 ±2，其余封面连 src 都不挂 */
-  frontWindowCases([0,1,-1,2,-2,3,-3,4,-4,5,-5,6,-6,7,-7,8]).forEach(function(c){decodeCover(bookEls[c.slug])});
+function preloadAllBooks(){/* 封面根治 2026-12-23: 进门只解正面 ±5 小图, 高清走优先级队列(中心 slideshow 1 张 + 邻本 newsletter), 不再 5 张 slideshow+11 张 newsletter 全 high 并发抢带宽 */
+  frontWindowCases([0,1,-1,2,-2,3,-3,4,-4,5,-5]).forEach(function(c){decodeCover(bookEls[c.slug])});
   upgradeNearCovers(state.frontIdx>=0?state.frontIdx:0);
-  var fc0=state.list[state.frontIdx>=0?state.frontIdx:0];if(fc0)sharpenCover(bookEls[fc0.slug]);
-  scheduleWarmCache(300)}
+  scheduleWarmCache(1200)}
 var warmTimer=0,warmGen=0,firstScreenStable=false;
 function scheduleWarmCache(delayMs){clearTimeout(warmTimer);warmGen++;
   warmTimer=setTimeout(function tryWarm(){/* 首屏站稳（不在拖/滑/开详情、页面可见）才开始暖 */
@@ -1385,15 +1384,19 @@ function scheduleWarmCache(delayMs){clearTimeout(warmTimer);warmGen++;
     firstScreenStable=true;
     if(window.requestIdleCallback)requestIdleCallback(warmCoversIdle,{timeout:2500});else warmCoversIdle()},delayMs==null?900:delayMs)}
 function warmCoversIdle(){var list=state.list,n=list.length;if(!n)return;var f=state.frontIdx>=0?state.frontIdx:0;
-  var order=list.map(function(c,i){var rel=((i-f)%n+n)%n;if(rel>n/2)rel-=n;var d=Math.abs(rel)+(rel*slideDir<0?2.5:0);return{c:c,d:d}}).sort(function(a,b){return a.d-b.d});
+  /* 封面根治: 暖缓存只暖正面 ±80 本小图(原全量 655 本与高清升级抢带宽), 低优先级逐张+间隔,
+     高清队列忙/滑动/开详情时暂停; 内嵌封面分片在 ±40 内空闲预载(瘦身按需分片的补偿, 到达前已就绪) */
+  var order=list.map(function(c,i){var rel=((i-f)%n+n)%n;if(rel>n/2)rel-=n;var d=Math.abs(rel)+(rel*slideDir<0?2.5:0);return{c:c,d:d,ad:Math.abs(rel)}}).filter(function(o){return o.ad<=80}).sort(function(a,b){return a.d-b.d});
   var k=0,gen=warmGen;
   function step(){if(gen!==warmGen||k>=order.length)return;
-    if(state.dragging||state.spring||state.open||document.hidden){setTimeout(step,700);return}
-    /* 小图全量暖缓存：104 张 small_jpg 合计约 1MB，暖完快滑不再空白；淘汰不再清 src */
-    var rec=bookEls[order[k].c.slug];k++;
-    if(rec&&rec.c.coverShard!=null&&!__coverData[rec.c.coverShard]){step();return}
-    if(rec&&rec._decoded!==2){decodeCover(rec).then(function(){setTimeout(step,8)});return}
-    step()}
+    if(state.dragging||state.spring||state.open||document.hidden||(window.__coverQueueBusy&&__coverQueueBusy())){setTimeout(step,700);return}
+    var o=order[k++],rec=bookEls[o.c.slug];
+    if(!rec){setTimeout(step,0);return}
+    if(rec.c.coverShard!=null&&!__coverData[rec.c.coverShard]){
+      if(o.ad<=40){loadCoverShard(rec.c.coverShard).then(function(){ensureCoverSrc(rec,'low');setTimeout(step,120)});return}
+      setTimeout(step,0);return}
+    if(rec._decoded!==2){ensureCoverSrc(rec,'low');decodeCover(rec).then(function(){setTimeout(step,90)});return}
+    setTimeout(step,0)}
   step()}
 /* 书籍 DOM：常驻不销毁，筛选时槽位弹簧级联滑到新位置 */
 var bookEls={};
@@ -1439,31 +1442,56 @@ function ensureCoverSrc(rec,prio){if(!rec||!rec.img)return;
       loadCoverShard(rec.c.coverShard).then(function(){rec._coverLoading=0;rec._srcSet=0;ensureCoverSrc(rec,prio);decodeCover(rec)})}
     return}
   if(rec._srcSet)return;rec._srcSet=1;rec.img.src=rec._hiReady&&rec._hiUrl?rec._hiUrl:coverThumb(coverUrl(rec.c))}
-/* 封面清晰度：小图247px先出画 -> 邻本newsletter750px -> 中心落位slideshow1500px, 逐档无闪升级; 内嵌封面换原图 */
-function upgradeCover(rec){if(!rec||rec._hi)return;
+/* 封面清晰度：小图247px先出画 -> 邻本newsletter750px -> 中心落位slideshow1500px, 逐档无闪升级; 内嵌封面换原图。
+   根治 2026-12-23: 高清升级走优先级队列, 并发上限 3, 中心 slideshow 优先于邻本 newsletter,
+   远离正面(>6)的排队任务直接丢弃, 失败重试封顶防请求风暴(原逻辑每步 5 slideshow+11 newsletter 全 high 并发) */
+var __coverQ=[],__coverActive=0;
+function __coverQueueBusy(){return __coverActive>0||__coverQ.length>0}
+function queueCoverLoad(rec,url,prio,kind,onOk,onFail){
+  if(__coverQ.some(function(j){return j.rec===rec&&j.kind===kind}))return;
+  __coverQ.push({rec:rec,url:url,prio:prio,kind:kind,onOk:onOk,onFail:onFail});
+  __coverQ.sort(function(a,b){return a.prio-b.prio});
+  pumpCoverQueue()}
+function pumpCoverQueue(){
+  while(__coverActive<3&&__coverQ.length){
+    var job=__coverQ.shift();
+    if(coverDistFromFront(job.rec)>6){job.onFail(true);continue} /* 已滑远, 丢弃不占带宽 */
+    __coverActive++;
+    (function(job){
+      var im=new Image();im.decoding='async';
+      try{im.fetchPriority=job.prio===0?'high':'auto'}catch(_){}
+      var done=function(ok){__coverActive--;if(ok)job.onOk();else job.onFail(false);pumpCoverQueue()};
+      im.src=job.url;
+      if(im.decode)im.decode().then(function(){done(true)}).catch(function(){done(false)});
+      else{im.onload=function(){done(true)};im.onerror=function(){done(false)}}
+    })(job)}}
+function upgradeCover(rec){if(!rec||rec._hi||rec._hiReady)return;
+  if((rec._hiRetry||0)>2&&coverDistFromFront(rec)>1)return; /* 失败封顶, 回到近窗才再试 */
   var hi=null;
   if(rec.c.coverIdx!=null){if(!imgsLoaded)return;hi=__IMGS[rec.c.coverIdx]}
   else hi=coverHi(coverUrl(rec.c));
-  if(!hi||hi===coverThumb(coverUrl(rec.c))){rec._hi=1;return}
-  rec._hi=1;rec._hiUrl=hi;ensureCoverSrc(rec,'high');
-  var im=new Image();im.decoding='async';try{im.fetchPriority='high'}catch(_){}im.src=hi;
-  var swap=function(){rec._hiReady=1;rec._hiRetry=0;if(rec._srcSet&&!rec._sharpReady&&rec.img.src!==hi)rec.img.src=hi};
-  var fail=function(){rec._hi=0;/* 解码/网络失败自动重试, 不再永久停在小图糊着 */
-    if((rec._hiRetry=(rec._hiRetry||0)+1)<=4&&coverDistFromFront(rec)<=5)setTimeout(function(){upgradeCover(rec)},900*rec._hiRetry)};
-  if(im.decode)im.decode().then(swap).catch(fail);else{im.onload=swap;im.onerror=fail}}
-function sharpenCover(rec){if(!rec||rec._sharp)return;if(rec.c.coverIdx!=null){upgradeCover(rec);return}
+  if(!hi||hi===coverThumb(coverUrl(rec.c))){rec._hi=1;rec._hiReady=1;return}
+  rec._hi=1;rec._hiUrl=hi;ensureCoverSrc(rec,coverDistFromFront(rec)<=1?'high':'auto');
+  queueCoverLoad(rec,hi,1+coverDistFromFront(rec),'hi',
+    function(){rec._hiReady=1;rec._hiRetry=0;if(rec._srcSet&&!rec._sharpReady&&rec.img.src!==hi)rec.img.src=hi},
+    function(stale){rec._hi=0;if(stale)return;
+      if((rec._hiRetry=(rec._hiRetry||0)+1)<=2&&coverDistFromFront(rec)<=3)setTimeout(function(){upgradeCover(rec)},1500*rec._hiRetry)})}
+function sharpenCover(rec){if(!rec||rec._sharp||rec._sharpReady)return;if(rec.c.coverIdx!=null){upgradeCover(rec);return}
+  /* 弹簧过冲时邻本会短暂成中心, 防抖 260ms 只给真落位中心升 slideshow, 防每步多拉一张 400KB */
+  if((state.spring||state.dragging)&&coverDistFromFront(rec)===0){clearTimeout(rec._sharpTimer);rec._sharpTimer=setTimeout(function(){if(coverDistFromFront(rec)===0)sharpenCover(rec)},260);return}
+  if((rec._sharpRetry||0)>2&&coverDistFromFront(rec)>0)return;
   var hi=coverSharp(coverUrl(rec.c));
-  if(!hi||hi===coverHi(coverUrl(rec.c))){rec._sharp=1;return}
-  rec._sharp=1;upgradeCover(rec);
-  var im=new Image();im.decoding='async';try{im.fetchPriority='high'}catch(_){}im.src=hi;
-  var swap=function(){rec._sharpReady=1;rec._sharpRetry=0;rec._hiReady=1;rec._hiUrl=hi;ensureCoverSrc(rec,'high');if(rec._srcSet&&rec.img.src!==hi)rec.img.src=hi};
-  var fail=function(){rec._sharp=0;
-    if((rec._sharpRetry=(rec._sharpRetry||0)+1)<=4&&coverDistFromFront(rec)<=2)setTimeout(function(){sharpenCover(rec)},1200*rec._sharpRetry)};
-  if(im.decode)im.decode().then(swap).catch(fail);else{im.onload=swap;im.onerror=fail}}
+  if(!hi||hi===coverHi(coverUrl(rec.c))){rec._sharp=1;rec._sharpReady=1;return}
+  rec._sharp=1;ensureCoverSrc(rec,'high');
+  queueCoverLoad(rec,hi,0,'sharp',
+    function(){rec._sharpReady=1;rec._sharpRetry=0;rec._hiReady=1;rec._hiUrl=hi;ensureCoverSrc(rec,'high');if(rec._srcSet&&rec.img.src!==hi)rec.img.src=hi},
+    function(stale){rec._sharp=0;if(stale)return;
+      if((rec._sharpRetry=(rec._sharpRetry||0)+1)<=2&&coverDistFromFront(rec)<=1)setTimeout(function(){sharpenCover(rec)},1800*rec._sharpRetry)})}
 function upgradeNearCovers(frontIdx){var list=state.list,n=list.length;if(!n)return;
-  var reach=isTouchMobile?3:5,offs=[0];
+  /* 中心 1 张 slideshow, 邻本 ±1..3 newsletter(手机 ±1..2); 原 ±2 全 slideshow 是带宽主犯 */
+  var reach=isTouchMobile?2:3,offs=[0];
   for(var k=1;k<=reach;k++){offs.push(slideDir*k);offs.push(-slideDir*k)}
-  offs.forEach(function(off){var it=list[((frontIdx+off)%n+n)%n];if(it){if(Math.abs(off)<=2)sharpenCover(bookEls[it.slug]);else upgradeCover(bookEls[it.slug])}});var fc=list[((frontIdx%n)+n)%n];if(fc&&!state.open&&!state.dragging)warmHero(fc)}
+  offs.forEach(function(off){var it=list[((frontIdx+off)%n+n)%n];if(it){if(off===0)sharpenCover(bookEls[it.slug]);else upgradeCover(bookEls[it.slug])}});var fc=list[((frontIdx%n)+n)%n];if(fc&&!state.open&&!state.dragging)warmHero(fc)}
 function coverDistFromFront(rec){var list=state.list,n=list.length,i=list.indexOf(rec.c);if(i<0||!n)return 999;
   var f=state.frontIdx>=0?state.frontIdx:0,d=Math.abs(i-f);if(n>7)d=Math.min(d,n-d);return d}
 function enforceCoverCap(){while(decodedCoverOrder.length>COVER_DECODE_CAP){
@@ -1555,12 +1583,13 @@ function preloadAhead(frontIdx,force){var list=state.list,n=list.length;if(!n)re
   if(!(isTouchMobile&&state.dragging&&_spd0>2.2))upgradeNearCovers(frontIdx); /* 快滑时不抢帧解码高清，落位再升 */
   /* 速度自适应：滑得越快，沿方向预载越远（快甩可达前方 30+ 本小图） */
   var speed=Math.max(Math.abs(state.vel||0),Math.abs(rotVelEst));
-  var ahead=(isTouchMobile?9:12)+Math.min(26,Math.ceil(speed*7)),behind=5,offs=[0];
+  var ahead=(isTouchMobile?7:10)+Math.min(10,Math.ceil(speed*4)),behind=4,offs=[0];
   for(var k=1;k<=ahead;k++)offs.push(slideDir*k);
   for(var j=1;j<=behind;j++)offs.push(-slideDir*j);
-  offs.forEach(function(off,oi){var it=list[((frontIdx+off)%n+n)%n];if(!it)return;
-    var rec=bookEls[it.slug];ensureCoverSrc(rec,oi<=Math.ceil(ahead*0.6)?'high':'auto');
-    decodeCover(rec)})}
+  offs.forEach(function(off){var it=list[((frontIdx+off)%n+n)%n];if(!it)return;
+    var rec=bookEls[it.slug],ad=Math.abs(off);
+    ensureCoverSrc(rec,ad<=2?'high':ad<=7?'auto':'low');
+    if(ad<=7)decodeCover(rec)})}
 /* VEXUL 弧线几何：中心高、正对最大最亮，两侧沿圆弧下沉后退、转角跟随切线 */
 var stageSize={w:0,h:0},spacingRef=260,preloadFront=-1;
 function layout(){
@@ -1624,10 +1653,8 @@ function layout(){
   if(n&&frontIdx!==state.frontIdx){state.frontIdx=frontIdx;preloadFront=frontIdx;if(!state.hover)showFrontCaption();preloadAhead(frontIdx,true)}
   else if(state.dragging||state.spring)preloadAhead(frontIdx,false);
   if(preloadFront>=0&&!state.dragging&&!state.spring){var idx=preloadFront;preloadFront=-1;
-    preloadAhead(idx,true);
-    [0,1,-1,2,-2,3,-3,4,-4].forEach(function(off){var it=list[((idx+off)%n+n)%n];if(it)upgradeCover(bookEls[it.slug])});
-    if(list[idx])sharpenCover(bookEls[list[idx].slug]);/* 落位站稳: 中心一本再升 slideshow 清晰档 */
-    scheduleWarmCache(500)}
+    preloadAhead(idx,true); /* 内含 upgradeNear: 中心 slideshow + 邻本 newsletter 入队 */
+    scheduleWarmCache(900)}
 }
 /* 轨道单弹簧：松手/步进/槽位一条弹簧连续落位，速度可中断 */
 function springParams(response,zeta){return{k:Math.pow(2*Math.PI/response,2),c:4*Math.PI*zeta/response}}
@@ -2130,7 +2157,7 @@ $('#lb').addEventListener('click',function(e){if(e.target.id==='lb'||e.target.cl
  document.querySelectorAll('#filters .chip').forEach(function(ch){var n=ch.dataset.type?CASES.filter(function(c){return c.type===ch.dataset.type}).length:CASES.length;var el=ch.querySelector('.n');if(el)el.textContent=n});
  var md=document.querySelector('meta[name="description"]');if(md)md.content=CASES.length+' 本建筑与室内改造案例精读：定位、空间、材质颜色、细节节点、可迁移手法，附参考图与户型图。'})();
 layout();renderChips();preloadAllBooks();
-window.__upgradeFront=function(){var idx=state.frontIdx>=0?state.frontIdx:0;[0,1,-1,2,-2,3,-3,4,-4].forEach(function(off){var it=state.list[((idx+off)%state.list.length+state.list.length)%state.list.length];if(it)upgradeCover(bookEls[it.slug])});if(state.list[idx])sharpenCover(bookEls[state.list[idx].slug])};
+window.__upgradeFront=function(){upgradeNearCovers(state.frontIdx>=0?state.frontIdx:0)};
 /* 瘦身: 41MB 图库不再空闲全量加载, 只在开内嵌封面/数字图案例时 loadImgs */
 </script>
 </body>

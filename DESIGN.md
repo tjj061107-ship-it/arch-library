@@ -61,3 +61,4 @@
 - 搜索全文：search.js 存 __SEARCH_HAY[id-1]（色板名+定位/空间/材质/细节/可迁移+图注），首次搜索才加载，加载后自动重跑筛选；建议/筛选走轻索引不等待。
 - 41MB 图库 imgs0-9.js 不再桌面空闲全量加载，只在开内嵌封面/数字图案例时加载。
 - 每日 250 入库新步骤：①轻索引条目 prepend 进 index.html CASES（plans/imgs/spine 必填，远程封面填 cover，内嵌封面填 coverShard+coverIdx 并新增 covers/cover-N.js）；②精读字段按 slug 写入对应 details/details-N.js（新 id 跨片就新建分片）；③搜索全文按 id-1 写入 search.js 对应位置（新 id 追加）；④同步写死计数（meta description、副标题、countpill）；⑤跑 check-images.py 全量 + --new-case 自检（已覆盖分片一致性），全过攒批一次推（index + 改动的分片 + search.js）。
+- 封面加载根治（Jim 2026-12-23 反馈封面慢）：根因非瘦身（瘦身首屏 3.38MB→152KB 反而释放带宽），是原三档逻辑无并发上限——每步 5 张 slideshow(~406KB/张)+11 张 newsletter(~152KB/张) 全 fetchPriority=high 并发、暖缓存全量 655 本小图抢带宽、失败重试风暴；瘦身仅让 32 本内嵌封面变按需分片。改法：高清升级优先级队列并发≤3（中心 slideshow 1 张优先、邻本 ±1..3 newsletter、滑远>6 丢弃、重试封顶 2）、slideshow 落位防抖 260ms 防弹簧过冲误触发、暖缓存只暖 ±80 本低优先级且队列忙暂停、内嵌分片 ±40 内空闲预载、hero 大图低优先级。Playwright 拦截 CDN 验收：首屏 slideshow 1 张、滑 10 步 slideshow 2 张（原 20）、可见封面全 ready，桌面/手机零报错。
