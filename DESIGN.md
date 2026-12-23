@@ -53,3 +53,11 @@
 - 每日新书自检规定（Jim 2026-12-22）：每天新加入的书入库后、上线前必须逐项自检——封面清晰度（竖版裁切有效宽 ≥580px，实测高清档真实像素，只查可达不算）、详情页能打开（字段/六段/sources 齐全、hero 背景必显示）、详情图片显示（图库 6–10 张每张可达/可解码且宽 ≥800px，无白图）。执行 `python3 check-images.py --new-case <slug>` 联网跑，任一不过修好/换源重跑，全过才许上线。已写入每日精读任务（cron jian-zhu-zi-liao-ku-daily-case 第 4 步）。
 - 详情页中文字体（Jim 2026-12-22，中文网优先中国用户）：不加载 webfont，系统字体优先。黑体栈 苹方→冬青黑→微软雅黑→思源黑/Noto；宋体栈 华文宋体→思源宋/Noto Serif→中易宋体。详情标题/导语/评语/图集题/相关书名用宋体，正文/信息表/图注/标签用黑体；禁合成假粗假斜，中文标点压缩（text-spacing-trim）+严格断行，等宽数字。手机正文 16px/1.9。
 - 详情排版二轮（Jim 2026-12-22「既然能再优化，就做」，对标 ArchDaily+有方）：正文窄栏居中（168 标签+72 间隔+680 正文=920，来源同轴，治旧版靠左右侧空 236px）；信息表每格顶发丝线分格（ArchDaily 式），操作行发丝线分隔、来源链接下划线；插图破栏 1040、色板去卡片与正文同宽；图集首图跨两栏 16/9 出节奏（两张两列、一张限宽 760），图注两行截断，户型图内边距 32；接着看标题两行定高对齐。只改排版层，动画/JS/body 哈希未变。
+
+## 瘦身两层（Jim 2026-12-23 同意，不动视觉/动画/交互）
+- 首页轻索引：index.html 的 CASES 只留 id/slug/title/type/style/architect/location/year/area/materials/colors/cover(远程)/coverShard/coverIdx/spine/plans/imgs。首屏 gzip 约 3.38MB（index+covers.js）→ index 约 152KB。
+- 内嵌封面按需：原 covers.js 拆成 covers/cover-0.js … cover-31.js 单张分片，滑到/悬停/打开才加载；空闲暖缓存跳过内嵌封面，不后台拉 2.59MB。covers.js 已退役（仓库旧文件保留不引用，push 不删文件）。
+- 精读懒加载：palette/六段/verdict/sources/imageCredit/gallery 按 id 每 50 本一片存 details/details-N.js（N=floor((id-1)/50)），悬停预载、开书前加载完成才进过渡，详情/相关推荐/户型图不变。
+- 搜索全文：search.js 存 __SEARCH_HAY[id-1]（色板名+定位/空间/材质/细节/可迁移+图注），首次搜索才加载，加载后自动重跑筛选；建议/筛选走轻索引不等待。
+- 41MB 图库 imgs0-9.js 不再桌面空闲全量加载，只在开内嵌封面/数字图案例时加载。
+- 每日 250 入库新步骤：①轻索引条目 prepend 进 index.html CASES（plans/imgs/spine 必填，远程封面填 cover，内嵌封面填 coverShard+coverIdx 并新增 covers/cover-N.js）；②精读字段按 slug 写入对应 details/details-N.js（新 id 跨片就新建分片）；③搜索全文按 id-1 写入 search.js 对应位置（新 id 追加）；④同步写死计数（meta description、副标题、countpill）；⑤跑 check-images.py 全量 + --new-case 自检（已覆盖分片一致性），全过攒批一次推（index + 改动的分片 + search.js）。

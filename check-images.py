@@ -30,6 +30,11 @@ import urllib.request
 
 SITE = pathlib.Path(__file__).resolve().parent
 html = (SITE / "index.html").read_text(encoding="utf-8")
+# 瘦身 2026-12-23: 精读在 details/details-N.js 分片, 内嵌封面在 covers/cover-N.js,
+# 搜索全文在 search.js; 检查必须覆盖分片, 不能只查 index.html
+_detail_texts = [f.read_text(encoding="utf-8")
+                 for f in sorted((SITE / "details").glob("details-*.js"))]
+_all_data_text = html + "\n".join(_detail_texts)
 
 
 def detail_hi(u: str) -> str:
@@ -47,12 +52,12 @@ imgs_total = sum(
     (SITE / f"imgs{i}.js").read_text(encoding="utf-8").count("data:image")
     for i in range(20) if (SITE / f"imgs{i}.js").exists()
 )
-numeric = [int(x) for x in re.findall(r'"src":\s*(\d+)', html)]
+numeric = [int(x) for x in re.findall(r'"src":\s*(\d+)', _all_data_text)]
 bad_idx = sorted({n for n in numeric if n >= imgs_total})
 if bad_idx:
     problems.append(f"数字 src 索引越界 (__IMGS 共 {imgs_total}): {bad_idx}")
 
-covers_total = (SITE / "covers.js").read_text(encoding="utf-8").count("data:image")
+covers_total = len(list((SITE / "covers").glob("cover-*.js")))
 cover_idx = [int(x) for x in re.findall(r'"coverIdx":\s*(\d+)', html)]
 bad_cover = sorted({n for n in cover_idx if n >= imgs_total})  # coverIdx 索引 __IMGS 原图
 if bad_cover:
@@ -74,7 +79,13 @@ def _webp_size(data):
         return (int.from_bytes(data[26:28], "little") & 0x3FFF,
                 int.from_bytes(data[28:30], "little") & 0x3FFF)
     return (0, 0)
-_cover_urls = re.findall(r'data:image/[^"]+', (SITE / "covers.js").read_text(encoding="utf-8"))
+_cover_urls = []
+for _i in range(covers_total):
+    _cf = SITE / "covers" / f"cover-{_i}.js"
+    _m = re.findall(r'data:image/[^"]+', _cf.read_text(encoding="utf-8")) if _cf.exists() else []
+    if len(_m) != 1:
+        problems.append(f"covers/cover-{_i}.js 应有且仅有 1 张封面, 实际 {len(_m)}")
+    _cover_urls.append(_m[0] if _m else "data:image/webp;base64,")
 for _i, _u in enumerate(_cover_urls):
     _w, _h = _webp_size(_b64.b64decode(_u.split(",", 1)[1]))
     if _w < 400 or not (0.65 < _w / max(_h, 1) < 0.80):
@@ -104,10 +115,28 @@ for _i, (_w, _h) in enumerate(_img_sizes):
 _cases = []
 try:
     _start = html.index("var CASES = ") + len("var CASES = ")
-    _seg = re.sub(r"__COVERS\[(\d+)\]", r'"__COVERS[\1]"', html[_start:])
-    _cases, _ = _json.JSONDecoder().raw_decode(_seg)
+    _cases, _ = _json.JSONDecoder().raw_decode(html[_start:])
+    # 合并详情分片 (按 id 每 50 本一片) 与搜索索引, 缺一片详情就打不开
+    _details = {}
+    for _t in _detail_texts:
+        _details.update(_json.loads(_t.split("]=", 1)[1].rstrip().rstrip(";")))
+    _hay = _json.loads((SITE / "search.js").read_text(encoding="utf-8")
+                       .split("=", 1)[1].rstrip().rstrip(";"))
+    for _c in _cases:
+        _d = _details.get(_c.get("slug"))
+        if not _d:
+            problems.append(f"案例 {_c.get('slug')} 缺详情分片, 详情页打不开")
+        else:
+            _c.update(_d)
+        if not (isinstance(_c.get("id"), int) and 1 <= _c["id"] <= len(_hay)
+                and _hay[_c["id"] - 1]):
+            problems.append(f"案例 {_c.get('slug')} 缺搜索索引, 全文搜索搜不到")
+        _gal = _c.get("gallery") or []
+        if _c.get("imgs") != len(_gal) or _c.get("plans") != sum(
+                g.get("kind") == "户型图" for g in _gal):
+            problems.append(f"案例 {_c.get('slug')} 轻索引 imgs/plans 与图库不一致, 首页徽标会错")
 except Exception as _e:  # noqa: BLE001
-    problems.append(f"CASES 解析失败, 详情页打不开: {_e}")
+    problems.append(f"CASES/分片解析失败, 详情页打不开: {_e}")
 
 _new_keys = [sys.argv[i + 1] for i, a in enumerate(sys.argv)
              if a == "--new-case" and i + 1 < len(sys.argv)]
@@ -127,15 +156,15 @@ for _c in _cases:
     _seen_slug.add(_c.get("slug")); _seen_id.add(_c.get("id"))
     for _f in ("id", "slug", "title", "type", "positioning", "spaceDesign",
                "materialColor", "details", "transferable", "notLearn",
-               "verdict", "sources", "cover", "gallery"):
+               "verdict", "sources", "gallery"):
         if not _c.get(_f):
             problems.append(f"{_tag} 缺 {_f}, 详情页打开会缺块/报错")
     _cov = _c.get("cover")
-    if isinstance(_cov, str) and _cov.startswith("__COVERS["):
-        if int(re.search(r"\[(\d+)\]", _cov).group(1)) >= covers_total:
-            problems.append(f"{_tag} 封面 __COVERS 索引越界, 封面白图")
+    if _c.get("coverShard") is not None:
+        if not (isinstance(_c["coverShard"], int) and 0 <= _c["coverShard"] < covers_total):
+            problems.append(f"{_tag} 封面 coverShard 越界, 封面白图")
     elif not (isinstance(_cov, str) and _cov.startswith("https://")):
-        problems.append(f"{_tag} 封面不是 https URL 也不是内嵌封面: {_cov!r}")
+        problems.append(f"{_tag} 封面不是 https URL 也不是内嵌封面分片: {_cov!r}")
     for _g in _c.get("gallery") or []:
         if not _g.get("kind") or not _g.get("caption"):
             problems.append(f"{_tag} 图库图缺 kind/caption")
@@ -153,8 +182,8 @@ for _c in _new_cases:
     if not (6 <= len(_gal) <= 10):
         problems.append(f"{_tag} 图库 {len(_gal)} 张, 规定 6-10 张")
     _cov = _c.get("cover")
-    if isinstance(_cov, str) and _cov.startswith("__COVERS["):
-        _ci = int(re.search(r"\[(\d+)\]", _cov).group(1))
+    if _c.get("coverShard") is not None:
+        _ci = _c["coverShard"]
         if _ci < len(_cover_urls):
             _w, _h = _webp_size(_b64.b64decode(_cover_urls[_ci].split(",", 1)[1]))
             if _w < 580 or not (0.65 < _w / max(_h, 1) < 0.80):
@@ -174,7 +203,7 @@ print(f"案例 {cases} 本 · 数字图索引 {len(numeric)} (上限 {imgs_total
 
 # --- 网络检查: 原图 + 高清变换 ---
 if "--offline" not in sys.argv:
-    urls = {u for u in re.findall(r'https://[^\s"\'<>]+', html)
+    urls = {u for u in re.findall(r'https://[^\s"\'<>]+', _all_data_text)
             if re.search(r'\.(?:jpg|jpeg|png|webp)(?:\?|$)', u, re.I)}
     # 只查图片 CDN, 跳过来源页链接
     urls = {u for u in urls if "images.adsttc.com" in u or "dezeen.com" in u}
