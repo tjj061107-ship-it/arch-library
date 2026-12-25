@@ -225,7 +225,7 @@ if "--offline" not in sys.argv:
         except Exception as e:  # noqa: BLE001
             return getattr(e, "code", str(e))
 
-    with concurrent.futures.ThreadPoolExecutor(max_workers=16) as ex:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=32) as ex:
         results = list(ex.map(check, check_urls))
     for u, r in zip(check_urls, results):
         if r not in (200, 206):
@@ -263,6 +263,25 @@ if "--offline" not in sys.argv:
             return (w, h, 200)
         return (0, 0, "unknown-format")
 
+    # 2026-12-24: 严格门原串行逐张 fetch_size (250本约2363张) 跑>25min被中断;
+    # 改32并发预取到缓存, 下面的判定/输出顺序与逻辑不变。
+    _size_urls = []
+    for _c in _new_cases:
+        _cov = _c.get("cover")
+        if isinstance(_cov, str) and _cov.startswith("https://"):
+            _size_urls.append(
+                re.sub(r"/(small_jpg|medium_jpg|newsletter|large_jpg)/",
+                       "/slideshow/", _cov)
+                if "images.adsttc.com" in _cov else detail_hi(_cov))
+        for _g in _c.get("gallery") or []:
+            _s = _g.get("src")
+            if isinstance(_s, str) and _s.startswith("https://"):
+                _size_urls.append(detail_hi(_s))
+    _size_urls = sorted(set(_size_urls))
+    print(f"新书严格门实测 {len(_size_urls)} 张图尺寸 (32并发)…", flush=True)
+    with concurrent.futures.ThreadPoolExecutor(max_workers=32) as ex:
+        _size_cache = dict(zip(_size_urls, ex.map(fetch_size, _size_urls)))
+
     for _c in _new_cases:
         _tag = f"新书 {_c.get('slug')}"
         _cov = _c.get("cover")
@@ -271,7 +290,7 @@ if "--offline" not in sys.argv:
             _hi = (re.sub(r"/(small_jpg|medium_jpg|newsletter|large_jpg)/",
                           "/slideshow/", _cov)
                    if "images.adsttc.com" in _cov else detail_hi(_cov))
-            _w, _h, _st = fetch_size(_hi)
+            _w, _h, _st = _size_cache[_hi]
             _crop_w = min(_w, _h * 3 / 4.15)  # 竖版书面裁切后有效宽
             if _st != 200 or _crop_w < 580:
                 problems.append(f"{_tag} 封面高清档 {_w}x{_h} 裁切有效宽 "
@@ -281,7 +300,7 @@ if "--offline" not in sys.argv:
         for _g in _c.get("gallery") or []:
             _s = _g.get("src")
             if isinstance(_s, str) and _s.startswith("https://"):
-                _w, _h, _st = fetch_size(detail_hi(_s))
+                _w, _h, _st = _size_cache[detail_hi(_s)]
                 if _st != 200 or _w < 800:
                     problems.append(f"{_tag} 详情图 {_w}x{_h} [{_st}] "
                                     f"宽<800 或不可达, 详情显示白/糊: {_s}")
