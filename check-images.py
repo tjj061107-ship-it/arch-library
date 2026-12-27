@@ -216,16 +216,22 @@ if "--offline" not in sys.argv:
     print(f"远程图 URL {len(urls)} 个, 含高清变换共查 {len(check_urls)} 个…")
 
     def check(url):
-        req = urllib.request.Request(
-            urllib.parse.quote(url, safe=":/?&=#%"), headers={"User-Agent": "Mozilla/5.0", "Range": "bytes=0-1023"})
-        try:
-            with urllib.request.urlopen(req, timeout=20) as r:
-                r.read(1024)
-                return r.status
-        except Exception as e:  # noqa: BLE001
-            return getattr(e, "code", str(e))
+        # 2026-12-27: CDN 并发限流会 Remote-closed 误报 1395 张; 瞬时错误重试 3 次, 4xx 不重试
+        last = None
+        for _try in range(3):
+            req = urllib.request.Request(
+                urllib.parse.quote(url, safe=":/?&=#%"), headers={"User-Agent": "Mozilla/5.0", "Range": "bytes=0-1023"})
+            try:
+                with urllib.request.urlopen(req, timeout=20) as r:
+                    r.read(1024)
+                    return r.status
+            except Exception as e:  # noqa: BLE001
+                last = getattr(e, "code", str(e))
+                if isinstance(last, int) and 400 <= last < 500:
+                    return last
+        return last
 
-    with concurrent.futures.ThreadPoolExecutor(max_workers=32) as ex:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=48) as ex:
         results = list(ex.map(check, check_urls))
     for u, r in zip(check_urls, results):
         if r not in (200, 206):
@@ -237,11 +243,15 @@ if "--offline" not in sys.argv:
         req = urllib.request.Request(
             urllib.parse.quote(url, safe=":/?&=#%"),
             headers={"User-Agent": "Mozilla/5.0", "Range": "bytes=0-524287"})
-        try:
-            with urllib.request.urlopen(req, timeout=20) as r:
-                data = r.read(524288)
-        except Exception as e:  # noqa: BLE001
-            return (0, 0, getattr(e, "code", str(e)))
+        data = b""
+        for _try in range(3):  # 限流截断会误报 no-sof/unknown-format, 重试
+            try:
+                with urllib.request.urlopen(req, timeout=20) as r:
+                    data = r.read(524288)
+                break
+            except Exception as e:  # noqa: BLE001
+                if _try == 2:
+                    return (0, 0, getattr(e, "code", str(e)))
         if data[:3] == b"\xff\xd8\xff":  # JPEG: 扫 SOF 段
             i = 2
             while i + 9 < len(data):
@@ -279,7 +289,7 @@ if "--offline" not in sys.argv:
                 _size_urls.append(detail_hi(_s))
     _size_urls = sorted(set(_size_urls))
     print(f"新书严格门实测 {len(_size_urls)} 张图尺寸 (32并发)…", flush=True)
-    with concurrent.futures.ThreadPoolExecutor(max_workers=32) as ex:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=48) as ex:
         _size_cache = dict(zip(_size_urls, ex.map(fetch_size, _size_urls)))
 
     for _c in _new_cases:
