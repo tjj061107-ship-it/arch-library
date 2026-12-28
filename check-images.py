@@ -243,35 +243,44 @@ if "--offline" not in sys.argv:
         req = urllib.request.Request(
             urllib.parse.quote(url, safe=":/?&=#%"),
             headers={"User-Agent": "Mozilla/5.0", "Range": "bytes=0-524287"})
-        data = b""
-        for _try in range(3):  # 限流截断会误报 no-sof/unknown-format, 重试
+        # 2026-12-29: 限流截断不抛异常只会解析失败(no-sof/unknown), 旧逻辑 break 后直接误报;
+        # 改为解析失败也重试(退避), 判定标准不变。
+        import time as _time
+        last = "unknown-format"
+        for _try in range(4):
             try:
                 with urllib.request.urlopen(req, timeout=20) as r:
                     data = r.read(524288)
-                break
+                    _exp = r.headers.get("Content-Length")
+                    if _exp and len(data) < min(int(_exp), 524288):
+                        raise IOError(f"truncated {len(data)}/{_exp}")
             except Exception as e:  # noqa: BLE001
-                if _try == 2:
-                    return (0, 0, getattr(e, "code", str(e)))
-        if data[:3] == b"\xff\xd8\xff":  # JPEG: 扫 SOF 段
-            i = 2
-            while i + 9 < len(data):
-                if data[i] != 0xFF:
-                    i += 1; continue
-                marker = data[i + 1]
-                if marker in (0xC0, 0xC1, 0xC2):
-                    return (int.from_bytes(data[i + 7:i + 9], "big"),
-                            int.from_bytes(data[i + 5:i + 7], "big"), 200)
-                if marker in (0xD8, 0x01) or 0xD0 <= marker <= 0xD7:
-                    i += 2; continue
-                i += 2 + int.from_bytes(data[i + 2:i + 4], "big")
-            return (0, 0, "jpeg-no-sof")
-        if data[:8] == b"\x89PNG\r\n\x1a\n":
-            return (int.from_bytes(data[16:20], "big"),
-                    int.from_bytes(data[20:24], "big"), 200)
-        if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
-            w, h = _webp_size(data)
-            return (w, h, 200)
-        return (0, 0, "unknown-format")
+                last = getattr(e, "code", str(e))
+                _time.sleep(1 + _try)
+                continue
+            if data[:3] == b"\xff\xd8\xff":  # JPEG: 扫 SOF 段
+                i = 2
+                while i + 9 < len(data):
+                    if data[i] != 0xFF:
+                        i += 1; continue
+                    marker = data[i + 1]
+                    if marker in (0xC0, 0xC1, 0xC2):
+                        return (int.from_bytes(data[i + 7:i + 9], "big"),
+                                int.from_bytes(data[i + 5:i + 7], "big"), 200)
+                    if marker in (0xD8, 0x01) or 0xD0 <= marker <= 0xD7:
+                        i += 2; continue
+                    i += 2 + int.from_bytes(data[i + 2:i + 4], "big")
+                last = "jpeg-no-sof"
+            elif data[:8] == b"\x89PNG\r\n\x1a\n":
+                return (int.from_bytes(data[16:20], "big"),
+                        int.from_bytes(data[20:24], "big"), 200)
+            elif data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+                w, h = _webp_size(data)
+                return (w, h, 200)
+            else:
+                last = "unknown-format"
+            _time.sleep(1 + _try)
+        return (0, 0, last)
 
     # 2026-12-24: 严格门原串行逐张 fetch_size (250本约2363张) 跑>25min被中断;
     # 改32并发预取到缓存, 下面的判定/输出顺序与逻辑不变。
@@ -289,7 +298,7 @@ if "--offline" not in sys.argv:
                 _size_urls.append(detail_hi(_s))
     _size_urls = sorted(set(_size_urls))
     print(f"新书严格门实测 {len(_size_urls)} 张图尺寸 (32并发)…", flush=True)
-    with concurrent.futures.ThreadPoolExecutor(max_workers=48) as ex:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=16) as ex:
         _size_cache = dict(zip(_size_urls, ex.map(fetch_size, _size_urls)))
 
     for _c in _new_cases:
